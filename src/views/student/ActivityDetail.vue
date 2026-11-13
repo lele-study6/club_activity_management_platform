@@ -1,553 +1,391 @@
+<template>
+  <div class="page">
+    <van-nav-bar title="活动详情" left-arrow @click-left="router.back()" />
+
+    <van-loading v-if="loading" class="center" color="#1989fa" vertical>
+      加载中
+    </van-loading>
+
+    <van-empty v-else-if="!activity" image="error" description="活动不存在或已下架">
+      <van-button round type="primary" size="small" @click="loadDetail">
+        重新加载
+      </van-button>
+    </van-empty>
+
+    <template v-else>
+      <!-- 海报占位 -->
+      <div class="poster-wrap">
+        <van-image class="poster" :src="activity.poster" fit="cover">
+          <template #error>
+            <div class="poster poster--empty">活动海报</div>
+          </template>
+          <template #loading>
+            <div class="poster poster--empty">活动海报</div>
+          </template>
+        </van-image>
+        <van-tag class="poster-tag" :type="statusMeta.type" round>
+          {{ statusMeta.text }}
+        </van-tag>
+      </div>
+
+      <!-- 基础信息 -->
+      <section class="section">
+        <h1 class="title">{{ activity.title }}</h1>
+        <div class="meta-row">
+          <span class="label">时间</span>
+          <span class="value">
+            {{ formatTime(activity.startTime, true) }}
+            <template v-if="activity.endTime"> ~ {{ formatTime(activity.endTime) }}</template>
+          </span>
+        </div>
+        <div class="meta-row">
+          <span class="label">地点</span>
+          <span class="value">{{ activity.place || '地点待定' }}</span>
+        </div>
+        <div class="meta-row">
+          <span class="label">名额</span>
+          <span class="value">
+            已报名 {{ getEnrolled(activity) }} / {{ getCapacity(activity) }}
+            <span class="remain">（剩余 {{ remain }} 个名额）</span>
+          </span>
+        </div>
+        <van-progress
+          :percentage="getPercent(activity)"
+          :color="getPercent(activity) >= 100 ? '#ee0a24' : '#1989fa'"
+          class="progress"
+        />
+      </section>
+
+      <!-- 活动介绍 -->
+      <section class="section">
+        <h2 class="section-title">活动介绍</h2>
+        <div class="desc">{{ activity.description || '暂无活动介绍' }}</div>
+      </section>
+
+      <!-- 签到二维码占位：仅进行中的活动显示 -->
+      <section v-if="showQr" class="section">
+        <h2 class="section-title">现场签到</h2>
+        <div class="qr">
+          <van-image class="qr-img" :src="activity.qrCode" fit="contain">
+            <template #error>
+              <div class="qr-img qr--empty">二维码<br />待上传</div>
+            </template>
+            <template #loading>
+              <div class="qr-img qr--empty">二维码<br />待上传</div>
+            </template>
+          </van-image>
+          <p class="qr-tip">活动进行中，向工作人员出示此码完成签到</p>
+        </div>
+      </section>
+
+      <!-- 底部报名按钮（状态机驱动） -->
+      <div class="footer-bar">
+        <van-button
+          type="primary"
+          block
+          round
+          :loading="enrolling"
+          :disabled="btn.disabled"
+          @click="onMainAction"
+        >
+          {{ btn.text }}
+        </van-button>
+      </div>
+    </template>
+  </div>
+</template>
+
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { showConfirmDialog, showFailToast, showSuccessToast, showToast } from 'vant'
-import PosterPlaceholder from '@/components/PosterPlaceholder.vue'
-import QrPlaceholder from '@/components/QrPlaceholder.vue'
-import StatusTag from '@/components/StatusTag.vue'
-import EnrollListSheet from '@/components/EnrollListSheet.vue'
-import { cancelEnroll, enroll, getActivity } from '@/api/activities'
-import { useUserStore } from '@/store/user'
-import { canEnroll } from '@/utils/status'
-import { formatDateTime, formatRange } from '@/utils/format'
+import { showToast, showSuccessToast, showConfirmDialog } from 'vant'
+import { getActivityDetail, getMyEnrollments, enrollActivity } from '@/api/activity'
+import { useUserStore } from '@/stores/user'
+import {
+  getStatusMeta,
+  formatTime,
+  getCapacity,
+  getEnrolled,
+  getPercent,
+  getRemain
+} from '@/utils/activity'
 
 const route = useRoute()
 const router = useRouter()
-const user = useUserStore()
+const userStore = useUserStore()
 
+const activityId = route.params.id
 const activity = ref(null)
-const loading = ref(true)
-const submitting = ref(false)
-const sheet = ref(false)
+const loading = ref(false)
+const enrolling = ref(false)
+const hasEnrolled = ref(false)
 
-async function load() {
+const statusMeta = computed(() => getStatusMeta(activity.value?.status))
+const remain = computed(() => getRemain(activity.value))
+const showQr = computed(() => !!activity.value && statusMeta.value.group === 'running')
+
+/** 按钮状态机：一个地方决定文案 + 是否可点，避免各处 if 判断散落 */
+const btn = computed(() => {
+  if (!activity.value) return { text: '加载中', disabled: true, action: '' }
+  if (!userStore.isLogin) return { text: '登录后报名', disabled: false, action: 'login' }
+  if (statusMeta.value.group === 'end') return { text: '活动已结束', disabled: true, action: '' }
+  if (hasEnrolled.value) return { text: '已报名', disabled: true, action: '' }
+  if (remain.value <= 0) return { text: '名额已满', disabled: true, action: '' }
+  if (statusMeta.value.group !== 'enroll')
+    return { text: '暂不可报名', disabled: true, action: '' }
+  return { text: '立即报名', disabled: false, action: 'enroll' }
+})
+
+async function loadDetail() {
   loading.value = true
   try {
-    activity.value = await getActivity(route.params.id, user.user?.id)
-  } catch (err) {
-    showFailToast(err.message || '活动加载失败')
+    const data = await getActivityDetail(activityId)
+    activity.value = data
+    await checkEnrolled(data)
+  } catch (e) {
     activity.value = null
+    showToast(e.message || '活动详情加载失败')
   } finally {
     loading.value = false
   }
 }
 
-const percentage = computed(() => {
-  const current = activity.value
-  if (!current || !current.capacity) return 0
-  return Math.min(100, Math.round((current.enrollCount / current.capacity) * 100))
-})
-
-const seatsNote = computed(() => {
-  const current = activity.value
-  if (!current) return ''
-  if (current.status === 'ended') return '活动已结束'
-  if (current.enrollCount >= current.capacity) return '名额已满，无法继续报名'
-  return `还剩 ${current.seatsLeft} 个名额`
-})
-
-const primary = computed(() => {
-  const current = activity.value
-  if (!current) return { label: '加载中', ok: false }
-  if (current.enrolled) return { label: '已报名', ok: false }
-  const check = canEnroll(current)
-  if (!check.ok) return { label: check.reason, ok: false }
-  return { label: '立即报名', ok: true }
-})
-
-const canCancel = computed(
-  () => Boolean(activity.value?.enrolled) && activity.value?.status === 'enrolling',
-)
-
-const canViewEnrolls = computed(() => {
-  const current = activity.value
-  if (!current) return false
-  if (user.role === 'admin') return true
-  if (user.role === 'club' && current.clubId === user.clubId) return true
-  return false
-})
-
-function goBack() {
-  if (window.history.length > 1) router.back()
-  else router.push('/activities')
-}
-
-async function onEnroll() {
-  const current = activity.value
-  if (!current) return
-  if (current.enrolled) {
-    showToast('你已报名该活动，请勿重复报名')
+/** 判断我是否已报名：优先用后端字段，没有再查我的报名列表兜底 */
+async function checkEnrolled(data) {
+  const flag = data?.hasEnrolled ?? data?.enrolled ?? data?.isEnrolled
+  if (typeof flag === 'boolean') {
+    hasEnrolled.value = flag
     return
   }
-  if (!primary.value.ok) {
-    showToast(primary.value.label)
+  if (!userStore.isLogin) {
+    hasEnrolled.value = false
     return
   }
-
   try {
-    await showConfirmDialog({
-      title: '确认报名',
-      message: `活动：${current.title}\n时间：${formatRange(current.date)}\n地点：${current.place}`,
-      confirmButtonText: '确认报名',
-      cancelButtonText: '取消',
-    })
+    const res = await getMyEnrollments(userStore.userInfo?.id ?? userStore.userInfo?.userId)
+    const arr = Array.isArray(res) ? res : res?.list || []
+    hasEnrolled.value = arr.some(
+      (e) =>
+        String(e.activityId ?? e.activity_id) === String(activityId) &&
+        e.status !== 'cancelled'
+    )
   } catch {
-    return
-  }
-
-  submitting.value = true
-  try {
-    await enroll(current.id, user.user.id)
-    showSuccessToast('报名成功，请准时到场')
-    await load()
-  } catch (err) {
-    showFailToast(err.message || '报名失败')
-  } finally {
-    submitting.value = false
+    hasEnrolled.value = false
   }
 }
 
-async function onCancelEnroll() {
-  const current = activity.value
-  if (!current) return
+async function onMainAction() {
+  if (btn.value.disabled) return
+
+  if (btn.value.action === 'login') {
+    router.push({ path: '/login', query: { redirect: route.fullPath } })
+    return
+  }
+
+  if (btn.value.action === 'enroll') {
+    try {
+      await showConfirmDialog({
+        title: '确认报名',
+        message: `确定报名「${activity.value.title}」吗？`,
+        confirmButtonText: '确认报名',
+        cancelButtonText: '再想想'
+      })
+    } catch {
+      return // 用户点了取消
+    }
+    await doEnroll()
+  }
+}
+
+async function doEnroll() {
+  // 本地先拦一道，避免无意义请求
+  if (hasEnrolled.value) {
+    showToast('你已报名该活动，请勿重复提交')
+    return
+  }
+  if (remain.value <= 0) {
+    showToast('名额已满，报名失败')
+    return
+  }
+
+  enrolling.value = true
   try {
-    await showConfirmDialog({
-      title: '取消报名',
-      message: '取消后名额将释放给其他同学，确认取消？',
-      confirmButtonText: '确认取消',
-      cancelButtonText: '保留报名',
+    await enrollActivity({
+      activityId: activity.value.id,
+      userId: userStore.userInfo?.id ?? userStore.userInfo?.userId
     })
-  } catch {
-    return
-  }
 
-  submitting.value = true
-  try {
-    await cancelEnroll(current.id, user.user.id)
-    showSuccessToast('已取消报名')
-    await load()
-  } catch (err) {
-    showFailToast(err.message || '取消失败')
+    // 报名成功：本地更新，不整页重刷，避免页面闪
+    hasEnrolled.value = true
+    activity.value.enrolledCount = getEnrolled(activity.value) + 1
+    showSuccessToast('报名成功')
+  } catch (e) {
+    // 后端业务报错统一在这拦：重复报名 / 名额已满 / 活动已结束
+    const msg = e.message || ''
+    if (e.status === 409 || /重复|已报名/.test(msg)) {
+      hasEnrolled.value = true
+      showToast('你已报名该活动，请勿重复报名')
+    } else if (/满|名额已满|full/i.test(msg)) {
+      showToast('名额已满，报名失败')
+      loadDetail() // 同步最新人数
+    } else if (/结束|已结束|closed/i.test(msg)) {
+      showToast('活动已结束，无法报名')
+    } else if (e.status === 401) {
+      showToast('登录已过期，请重新登录')
+      router.push({ path: '/login', query: { redirect: route.fullPath } })
+    } else {
+      showToast(msg || '报名失败，请稍后重试')
+    }
   } finally {
-    submitting.value = false
+    enrolling.value = false
   }
 }
 
-onMounted(load)
+onMounted(loadDetail)
 </script>
 
-<template>
-  <div class="page page--detail">
-    <van-nav-bar title="活动详情" left-arrow @click-left="goBack" />
+<style lang="scss" scoped>
+@use '@/assets/style/variables.scss' as v;
 
-    <div v-if="loading" class="detail__loading">
-      <van-loading size="22" /> 活动加载中…
-    </div>
-
-    <div v-else-if="!activity" class="detail__empty">
-      <van-empty description="活动不存在或已被删除" />
-      <van-button type="primary" round @click="router.push('/activities')">返回活动列表</van-button>
-    </div>
-
-    <template v-else>
-      <div class="detail__hero">
-        <PosterPlaceholder
-          :title="activity.title"
-          :club-name="activity.club?.name || '校园社团'"
-          :seed="activity.id"
-        />
-        <StatusTag :status="activity.status" class="detail__status" />
-      </div>
-
-      <div class="detail__body">
-        <h1 class="detail__title">{{ activity.title }}</h1>
-
-        <div class="detail__club">
-          <span class="detail__club-mark">{{ activity.club?.short || '社团' }}</span>
-          <div class="detail__club-info">
-            <p class="detail__club-name">{{ activity.club?.name }}</p>
-            <p class="detail__club-sub">主办社团</p>
-          </div>
-          <span class="detail__club-badge">校团委备案</span>
-        </div>
-
-        <div class="detail__meta">
-          <div class="meta-row">
-            <van-icon name="calendar-o" />
-            <span class="meta-row__label">活动时间</span>
-            <span class="meta-row__value">{{ formatRange(activity.date) }}</span>
-          </div>
-          <div class="meta-row">
-            <van-icon name="location-o" />
-            <span class="meta-row__label">活动地点</span>
-            <span class="meta-row__value">{{ activity.place }}</span>
-          </div>
-          <div class="meta-row">
-            <van-icon name="friends-o" />
-            <span class="meta-row__label">报名人数</span>
-            <span class="meta-row__value">
-              {{ activity.enrollCount }} / {{ activity.capacity }} 人
-            </span>
-          </div>
-        </div>
-
-        <div class="detail__seats">
-          <div class="detail__seats-head">
-            <span>报名进度</span>
-            <strong>{{ percentage }}%</strong>
-          </div>
-          <van-progress
-            :percentage="percentage"
-            stroke-width="6"
-            :show-pivot="false"
-            color="#0f8a6d"
-            track-color="#e8f0eb"
-          />
-          <p class="detail__seats-note">{{ seatsNote }}</p>
-        </div>
-
-        <section v-if="activity.status === 'rejected' && activity.auditRemark" class="detail__notice">
-          <p class="detail__notice-title">审核意见</p>
-          <p class="detail__notice-text">{{ activity.auditRemark }}</p>
-        </section>
-
-        <section class="detail__block">
-          <h2 class="section-title">活动介绍</h2>
-          <p class="detail__desc">{{ activity.desc || '社团暂未填写活动介绍。' }}</p>
-          <div class="detail__tags">
-            <span class="detail__tag">#{{ activity.club?.name }}</span>
-            <span class="detail__tag">#线下活动</span>
-            <span class="detail__tag">#可计入第二课堂</span>
-          </div>
-        </section>
-
-        <section v-if="canViewEnrolls" class="detail__block">
-          <div class="detail__block-head">
-            <h2 class="section-title">报名名单</h2>
-            <van-button size="small" plain type="primary" round @click="sheet = true">
-              查看 / 导出
-            </van-button>
-          </div>
-          <p class="detail__hint">
-            社团视角：共 {{ activity.enrollCount }} 人报名，可导出 CSV 名单（Excel 可直接打开）。
-          </p>
-        </section>
-
-        <section v-if="activity.enrolled" class="detail__block">
-          <h2 class="section-title">签到二维码</h2>
-          <div class="detail__checkin">
-            <QrPlaceholder :value="`${activity.id}:${user.user?.id || ''}`" />
-            <div class="detail__checkin-info">
-              <p class="detail__checkin-title">凭此码现场签到</p>
-              <p class="detail__checkin-desc">
-                占位二维码，仅用于界面演示；接入签到服务后由后端下发真实签到码。
-              </p>
-              <p class="detail__checkin-time">报名时间：{{ formatDateTime(activity.enrollTime) }}</p>
-            </div>
-          </div>
-        </section>
-
-        <p class="detail__foot-note">活动最终解释权归主办社团与校团委所有</p>
-      </div>
-
-      <div class="detail__bar">
-        <van-button
-          v-if="activity.enrolled"
-          class="detail__bar-ghost"
-          plain
-          round
-          type="danger"
-          :disabled="!canCancel || submitting"
-          @click="onCancelEnroll"
-        >
-          {{ canCancel ? '取消报名' : '报名已锁定' }}
-        </van-button>
-        <van-button
-          class="detail__bar-main"
-          round
-          type="primary"
-          :disabled="!primary.ok || submitting"
-          :loading="submitting"
-          @click="onEnroll"
-        >
-          {{ primary.label }}
-        </van-button>
-      </div>
-    </template>
-
-    <EnrollListSheet v-model:show="sheet" :activity="activity" />
-  </div>
-</template>
-
-<style scoped>
-.detail__loading,
-.detail__empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 60px 20px;
-  color: var(--ink-3);
-  font-size: 13px;
+.page {
+  min-height: 100vh;
+  padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  background: v.$color-bg;
 }
 
-.detail__hero {
+.center {
+  padding: 80px 0;
+}
+
+/* ---------- 海报 ---------- */
+.poster-wrap {
   position: relative;
 }
 
-.detail__status {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  background: rgba(255, 255, 255, 0.94);
-  border: none;
+.poster {
+  display: block;
+  width: 100%;
+  height: 220px;
 }
 
-.detail__body {
-  padding: 16px 16px 8px;
-}
-
-.detail__title {
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.36;
-  letter-spacing: -0.01em;
-}
-
-.detail__club {
+.poster--empty {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 14px 0 16px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: #f7faf8;
-  border: 1px solid var(--line);
-}
-
-.detail__club-mark {
-  width: 34px;
-  height: 34px;
-  flex: none;
-  border-radius: 10px;
-  display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
-  font-weight: 700;
-  color: #fff;
-  background: linear-gradient(140deg, #0f8a6d, #073f33);
+  height: 220px;
+  background: linear-gradient(135deg, #dbeafe, #eff6ff);
+  color: #7fa8dc;
+  font-size: v.$font-md;
 }
 
-.detail__club-info {
-  flex: 1;
-  min-width: 0;
+.poster-tag {
+  position: absolute;
+  top: v.$space-lg;
+  left: v.$space-lg;
 }
 
-.detail__club-name {
-  font-size: 13px;
+/* ---------- 信息卡片 ---------- */
+.section {
+  margin: v.$space-md;
+  padding: v.$space-lg;
+  background: #fff;
+  border-radius: v.$radius-lg;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+}
+
+.title {
+  margin: 0 0 v.$space-md;
+  font-size: v.$font-xl;
   font-weight: 600;
+  color: v.$color-text;
+  line-height: 1.4;
 }
 
-.detail__club-sub {
-  margin-top: 2px;
-  font-size: 10px;
-  color: var(--ink-3);
-  letter-spacing: 0.04em;
-}
-
-.detail__club-badge {
-  font-size: 10px;
-  color: var(--accent);
-  background: var(--accent-soft);
-  border-radius: 20px;
-  padding: 2px 8px;
-  flex: none;
-}
-
-.detail__meta {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+.section-title {
+  margin: 0 0 v.$space-md;
+  font-size: v.$font-lg;
+  font-weight: 600;
+  color: v.$color-text;
 }
 
 .meta-row {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
+  align-items: flex-start;
+  gap: v.$space-md;
+  margin-bottom: v.$space-sm;
+  font-size: v.$font-md;
 }
 
-.meta-row .van-icon {
-  color: var(--brand);
-  font-size: 15px;
-}
-
-.meta-row__label {
-  color: var(--ink-3);
-  width: 56px;
+.label {
   flex: none;
-  font-size: 12px;
+  width: 40px;
+  color: v.$color-text-sub;
 }
 
-.meta-row__value {
-  color: var(--ink);
-  font-weight: 500;
+.value {
   flex: 1;
-  min-width: 0;
+  color: v.$color-text;
+  line-height: 1.5;
 }
 
-.detail__seats {
-  padding: 14px 0 4px;
+.remain {
+  color: v.$color-text-sub;
+  font-size: v.$font-xs;
 }
 
-.detail__seats-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
-  color: var(--ink-2);
-  margin-bottom: 8px;
+.progress {
+  margin-top: v.$space-md;
 }
 
-.detail__seats-head strong {
-  font-size: 13px;
-  color: var(--brand);
-  font-variant-numeric: tabular-nums;
-}
-
-.detail__seats-note {
-  margin-top: 8px;
-  font-size: 11px;
-  color: var(--ink-3);
-}
-
-.detail__notice {
-  margin-top: 12px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: #fdf3f2;
-  border: 1px solid #f6dcd8;
-}
-
-.detail__notice-title {
-  font-size: 12px;
-  font-weight: 600;
-  color: #b4402f;
-  margin-bottom: 4px;
-}
-
-.detail__notice-text {
-  font-size: 12px;
-  line-height: 1.6;
-  color: #a1594d;
-}
-
-.detail__block {
-  margin-top: 18px;
-}
-
-.detail__block-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.detail__desc {
-  font-size: 13px;
-  line-height: 1.85;
-  color: var(--ink-2);
+.desc {
+  font-size: v.$font-md;
+  line-height: 1.8;
+  color: v.$color-text;
   white-space: pre-wrap;
 }
 
-.detail__tags {
+/* ---------- 二维码占位 ---------- */
+.qr {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 12px;
+  flex-direction: column;
+  align-items: center;
 }
 
-.detail__tag {
-  font-size: 11px;
-  color: var(--brand-strong);
-  background: var(--brand-soft);
-  border-radius: 20px;
-  padding: 4px 10px;
+.qr-img {
+  width: 180px;
+  height: 180px;
 }
 
-.detail__hint {
-  margin-top: -4px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--ink-3);
-}
-
-.detail__checkin {
+.qr--empty {
   display: flex;
-  gap: 14px;
-  align-items: flex-start;
-  padding: 14px;
-  border-radius: var(--radius);
-  background: #f7faf8;
-  border: 1px solid var(--line);
-}
-
-.detail__checkin-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.detail__checkin-title {
-  font-size: 13px;
-  font-weight: 600;
-  margin-bottom: 6px;
-}
-
-.detail__checkin-desc {
-  font-size: 11px;
-  line-height: 1.7;
-  color: var(--ink-3);
-}
-
-.detail__checkin-time {
-  margin-top: 8px;
-  font-size: 11px;
-  color: var(--ink-2);
-}
-
-.detail__foot-note {
-  margin: 22px 0 10px;
+  align-items: center;
+  justify-content: center;
   text-align: center;
-  font-size: 10px;
-  color: var(--ink-3);
-  letter-spacing: 0.04em;
+  background: #f2f4f8;
+  border: 1px dashed v.$color-border;
+  border-radius: v.$radius-md;
+  color: v.$color-text-sub;
+  font-size: v.$font-sm;
+  line-height: 1.6;
 }
 
-.detail__bar {
+.qr-tip {
+  margin: v.$space-md 0 0;
+  color: v.$color-text-sub;
+  font-size: v.$font-xs;
+}
+
+/* ---------- 底部固定按钮栏 ---------- */
+.footer-bar {
   position: fixed;
-  left: 50%;
+  left: 0;
+  right: 0;
   bottom: 0;
-  transform: translateX(-50%);
-  width: 100%;
-  max-width: 520px;
-  display: flex;
-  gap: 10px;
-  padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(8px);
-  border-top: 1px solid var(--line);
-  z-index: 50;
-}
-
-.detail__bar-ghost {
-  flex: none;
-  width: 112px;
-}
-
-.detail__bar-main {
-  flex: 1;
+  z-index: 10;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: v.$space-md v.$space-lg calc(v.$space-md + env(safe-area-inset-bottom));
+  background: #fff;
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.06);
 }
 </style>
