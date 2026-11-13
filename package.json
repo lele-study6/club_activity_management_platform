@@ -1,23 +1,27 @@
 {
-  "name": "club_activity_management",
+  "name": "club-activity-platform",
+  "version": "1.0.0",
   "private": true,
-  "version": "0.0.0",
+  "description": "校园社团活动管理平台 —— 学生报名、社团发布、管理员审核",
   "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview --port 4173",
+    "format": "prettier --write \"src/**/*.{vue,js,css}\" \"*.{json,md}\""
   },
   "dependencies": {
-    "@element-plus/icons-vue": "^2.3.2",
-    "axios": "^1.21.1",
-    "element-plus": "^2.14.8",
-    "pinia": "^4.1.0",
-    "vue": "^3.5.44",
-    "vue-router": "^5.5.0"
+    "pinia": "^2.3.1",
+    "vant": "^4.9.15",
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^6.0.11",
-    "vite": "^8.3.8"
+    "@vitejs/plugin-vue": "^5.2.3",
+    "prettier": "^3.5.3",
+    "vite": "^5.4.19"
   }
 }

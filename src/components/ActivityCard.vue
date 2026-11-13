@@ -1,0 +1,147 @@
+<script setup>
+import PosterPlaceholder from './PosterPlaceholder.vue'
+import StatusTag from './StatusTag.vue'
+import { dayLabel, formatTime } from '@/utils/format'
+
+defineProps({
+  activity: { type: Object, required: true },
+})
+
+defineEmits(['open'])
+</script>
+
+<template>
+  <article class="act-card" @click="$emit('open', activity)">
+    <PosterPlaceholder
+      variant="thumb"
+      :title="activity.title"
+      :club-name="activity.club?.name || '校园社团'"
+      :seed="activity.id"
+    />
+
+    <div class="act-card__main">
+      <div class="act-card__top">
+        <StatusTag :status="activity.status" />
+        <span class="act-card__seats">
+          <van-icon name="friends-o" />
+          {{ activity.enrollCount }}/{{ activity.capacity }}
+        </span>
+      </div>
+
+      <h3 class="act-card__title">{{ activity.title }}</h3>
+
+      <p class="act-card__meta">
+        <van-icon name="clock-o" />
+        <span>{{ dayLabel(activity.date) }} {{ formatTime(activity.date) }}</span>
+      </p>
+      <p class="act-card__meta">
+        <van-icon name="location-o" />
+        <span>{{ activity.place }}</span>
+      </p>
+
+      <div class="act-card__foot">
+        <span class="act-card__club">{{ activity.club?.name }}</span>
+        <span class="act-card__link">查看详情 ›</span>
+      </div>
+    </div>
+  </article>
+</template>
+
+<style scoped>
+.act-card {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 10px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.act-card:active {
+  transform: scale(0.985);
+}
+
+.act-card:hover {
+  border-color: #cfe0d8;
+  box-shadow: var(--shadow-md);
+}
+
+.act-card__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.act-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.act-card__seats {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.act-card__title {
+  margin: 6px 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.act-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--ink-2);
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.act-card__meta .van-icon {
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+.act-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+
+.act-card__club {
+  font-size: 11px;
+  color: var(--brand);
+  background: var(--brand-soft);
+  padding: 2px 8px;
+  border-radius: 20px;
+}
+
+.act-card__link {
+  font-size: 11px;
+  color: var(--ink-3);
+}
+</style>
