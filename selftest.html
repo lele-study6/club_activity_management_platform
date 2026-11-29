@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>接口与数据 · 自测台</title>
+<style>
+  :root { --bd: #e3e6eb; --bg: #f6f7f9; --txt: #1f2329; --muted: #8a9099; --pri: #2563eb; --ok: #16a34a; --err: #dc2626; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Microsoft YaHei", system-ui, sans-serif; background: var(--bg); color: var(--txt); }
+  .wrap { max-width: 1140px; margin: 0 auto; padding: 20px 20px 40px; }
+  header { display: flex; align-items: baseline; gap: 12px; }
+  header h1 { font-size: 20px; margin: 0; }
+  header span { font-size: 12px; color: var(--muted); }
+  .userbar { font-size: 13px; color: var(--muted); margin: 8px 0 16px; }
+  .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  .card { background: #fff; border: 1px solid var(--bd); border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+  .card h2 { font-size: 13px; color: var(--muted); font-weight: 600; margin: 0 0 10px; letter-spacing: 1px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  button { font: inherit; font-size: 13px; padding: 7px 12px; border-radius: 6px; border: 1px solid var(--bd); background: #fff; color: var(--txt); cursor: pointer; }
+  button:hover { border-color: var(--pri); color: var(--pri); }
+  button.danger:hover { border-color: var(--err); color: var(--err); }
+  .log { background: #fff; border: 1px solid var(--bd); border-radius: 8px; overflow: hidden; }
+  .log-hd { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--bd); }
+  .log-hd b { font-size: 13px; }
+  .log-bd { height: 640px; overflow: auto; padding: 10px 14px; }
+  .item { padding: 8px 0; border-bottom: 1px dashed #eef0f3; }
+  .item:last-child { border-bottom: 0; }
+  .meta { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+  .tag { font-size: 11px; padding: 1px 6px; border-radius: 3px; margin-right: 6px; }
+  .tag.ok { background: #e8f7ee; color: var(--ok); }
+  .tag.err { background: #fdeaea; color: var(--err); }
+  pre { margin: 6px 0 0; font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-all; background: #fafbfc; border: 1px solid #f0f2f5; border-radius: 4px; padding: 8px; max-height: 220px; overflow: auto; }
+  .bar { position: fixed; top: 0; left: 0; height: 3px; background: var(--pri); transition: width .2s; z-index: 10; }
+  .toast { position: fixed; right: 20px; bottom: 20px; display: grid; gap: 8px; z-index: 20; }
+  .toast div { background: #fff; border-left: 3px solid var(--pri); box-shadow: 0 4px 14px rgba(0,0,0,.12); padding: 9px 14px; font-size: 13px; border-radius: 4px; max-width: 360px; }
+  .toast .error { border-left-color: var(--err); }
+  .toast .success { border-left-color: var(--ok); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+import { createApp, ref } from 'vue/dist/vue.esm-bundler.js'
+import * as api from '/src/api/index.js'
+
+const app = createApp({
+  setup() {
+    const logs = ref([])
+    const loading = ref(false)
+    const toasts = ref([])
+    const user = ref(JSON.parse(localStorage.getItem('g6_user') || 'null'))
+    const lastCreated = ref(null)
+    let seed = 0
+
+    api.subscribeLoading((v) => { loading.value = v })
+    api.subscribeToast((item) => {
+      toasts.value.push(item)
+      setTimeout(() => { toasts.value = toasts.value.filter((t) => t.id !== item.id) }, 2600)
+    })
+
+    const now = () => new Date().toLocaleTimeString('zh-CN', { hour12: false })
+    const brief = (v) => {
+      if (v === undefined) return ''
+      const t = JSON.stringify(v, null, 2)
+      return t.length > 1200 ? t.slice(0, 1200) + '\n…（已截断）' : t
+    }
+
+    function log(label, text, type) {
+      logs.value.unshift({ id: ++seed, time: now(), label, text, type })
+    }
+
+    async function run(label, fn) {
+      try {
+        const res = await fn()
+        log(label, brief(res), 'ok')
+        return res
+      } catch (e) {
+        log(label, e.message, 'err')
+        return null
+      }
+    }
+
+    function remember(u) {
+      user.value = u
+      if (u) localStorage.setItem('g6_user', JSON.stringify(u))
+      else localStorage.removeItem('g6_user')
+    }
+
+    async function doLogin(username, password) {
+      const res = await run('登录 ' + username, () => api.login({ username, password }))
+      if (res) remember(res.user)
+    }
+
+    function doLogout() {
+      api.logout()
+      remember(null)
+      log('退出登录', '已清除本地令牌', 'ok')
+    }
+
+    function whoami() {
+      return run('当前用户', () => api.getCurrentUser())
+    }
+
+    async function loadClubs() {
+      const res = await run('社团列表', () => api.getClubs())
+      if (res) log('社团摘要', res.length + ' 个社团：' + res.map((c) => c.name).join('、'), 'ok')
+    }
+
+    async function loadPage() {
+      const res = await run('活动分页 第1页 每页4', () => api.getActivities({ page: 1, pageSize: 4 }))
+      if (res) log('分页摘要', 'total=' + res.total + '，本页=' + res.list.length + '，第一条=' + res.list[0].title, 'ok')
+    }
+
+    async function filterSignup() {
+      const res = await run('筛选 报名中', () => api.getActivities({ status: 'signup', pageSize: 30 }))
+      if (res) log('筛选摘要', '共 ' + res.total + ' 条报名中的活动', 'ok')
+    }
+
+    async function search() {
+      const res = await run('关键词 篮球', () => api.getActivities({ keyword: '篮球', pageSize: 30 }))
+      if (res) log('搜索摘要', '命中 ' + res.total + ' 条', 'ok')
+    }
+
+    async function detailA1() {
+      const res = await run('详情 a1', () => api.getActivityDetail(1))
+      if (res) log('详情摘要', res.title + '｜' + res.club.name + '｜已报 ' + res.enrolls.length + '/' + res.capacity, 'ok')
+    }
+
+    async function createOne() {
+      if (!user.value) return log('发布活动', '请先登录社团账号（clublij）', 'err')
+      const res = await run('发布活动', () => api.createActivity({
+        title: '演示活动 ' + now(),
+        date: '2026-12-31',
+        startTime: '14:00',
+        endTime: '16:00',
+        place: '教学楼 B101',
+        capacity: 20,
+        description: '自测台创建的活动',
+      }, user.value))
+      if (res) {
+        lastCreated.value = res.id
+        log('发布摘要', 'id=' + res.id + '，status=' + res.status + '（发布即待审核）', 'ok')
+      }
+    }
+
+    async function approveLast() {
+      const id = lastCreated.value || 2
+      const res = await run('审核通过 #' + id, () => api.auditActivity(id, 'approve'))
+      if (res) log('审核摘要', 'status=' + res.status, 'ok')
+    }
+
+    async function rejectA8() {
+      const res = await run('驳回 #8', () => api.auditActivity(8, 'reject', '活动地点不完整'))
+      if (res) log('驳回摘要', 'status=' + res.status + '｜原因：' + res.rejectReason, 'ok')
+    }
+
+    async function enrollA5() {
+      if (!user.value) return log('报名 a5', '请先登录学生账号（20230001）', 'err')
+      const res = await run('报名 a5', () => api.enrollActivity(5, user.value))
+      if (res) log('报名摘要', '报名记录 id=' + res.id, 'ok')
+    }
+
+    async function cancelA5() {
+      if (!user.value) return log('取消报名', '请先登录学生账号', 'err')
+      const mine = await run('查我的报名', () => api.getMyEnrolls(user.value.id, 1, 30))
+      if (!mine) return
+      const target = mine.list.find((e) => e.activityId === 5)
+      if (!target) return log('取消报名', '当前账号没有 a5 的报名记录', 'err')
+      await run('取消报名 id=' + target.id, () => api.cancelEnroll(target.id))
+    }
+
+    async function myEnrolls() {
+      if (!user.value) return log('我的报名', '请先登录学生账号', 'err')
+      const res = await run('我的报名', () => api.getMyEnrolls(user.value.id, 1, 10))
+      if (res) log('我的报名摘要', '共 ' + res.total + ' 条，最近：' + (res.list[0] ? res.list[0].activity.title : '无'), 'ok')
+    }
+
+    async function listA5() {
+      const res = await run('报名名单 a5', () => api.getEnrollList(5, 1, 10))
+      if (res) log('名单摘要', '共 ' + res.total + ' 人：' + res.list.map((e) => e.user.name).join('、'), 'ok')
+    }
+
+    async function countActivities() {
+      const res = await run('活动总数', () => api.getActivities({ page: 1, pageSize: 1 }))
+      if (res) log('活动总数', res.total + ' 场', 'ok')
+    }
+
+    async function countEnrolls() {
+      const res = await run('报名总数', () => api.getPage('/enrolls', { _page: 1, _limit: 1 }))
+      if (res) log('报名总数', res.total + ' 条', 'ok')
+    }
+
+    function clearLogs() {
+      logs.value = []
+    }
+
+    return {
+      logs, loading, toasts, user,
+      apiInfo: '/api → http://127.0.0.1:3001',
+      doLogin, doLogout, whoami, loadClubs, loadPage, filterSignup, search, detailA1,
+      createOne, approveLast, rejectA8, enrollA5, cancelA5, myEnrolls, listA5,
+      countActivities, countEnrolls, clearLogs,
+    }
+  },
+  template: `
+  <div class="bar" :style="{ width: loading ? '70%' : '0%' }"></div>
+  <div class="wrap">
+    <header>
+      <h1>接口与数据 · 自测台</h1>
+      <span>模块自测工具，不是最终界面</span>
+    </header>
+    <div class="userbar">
+      当前身份：<b>{{ user ? user.name + '（' + user.role + '）' : '未登录' }}</b>
+      　数据源：{{ apiInfo }}
+    </div>
+    <div class="layout">
+      <div>
+        <div class="card">
+          <h2>01 身份认证</h2>
+          <div class="row">
+            <button @click="doLogin('20230001','123456')">登录 张明（学生）</button>
+            <button @click="doLogin('clublij','123456')">登录 李婷（社团）</button>
+            <button @click="doLogin('admin','admin123')">登录 王老师（管理员）</button>
+            <button class="danger" @click="doLogin('20230001','111111')">错误密码</button>
+            <button @click="whoami">当前用户</button>
+            <button class="danger" @click="doLogout">退出</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>02 数据查询</h2>
+          <div class="row">
+            <button @click="loadClubs">社团列表</button>
+            <button @click="loadPage">活动分页</button>
+            <button @click="filterSignup">筛选 报名中</button>
+            <button @click="search">关键词 篮球</button>
+            <button @click="detailA1">详情 a1</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>03 发布与审核</h2>
+          <div class="row">
+            <button @click="createOne">发布活动</button>
+            <button @click="approveLast">审核通过</button>
+            <button class="danger" @click="rejectA8">驳回 #8</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>04 报名</h2>
+          <div class="row">
+            <button @click="enrollA5">报名 a5</button>
+            <button @click="cancelA5">取消报名</button>
+            <button @click="myEnrolls">我的报名</button>
+            <button @click="listA5">报名名单 a5</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>05 数据口径</h2>
+          <div class="row">
+            <button @click="countActivities">活动总数</button>
+            <button @click="countEnrolls">报名总数</button>
+          </div>
+        </div>
+      </div>
+      <div class="log">
+        <div class="log-hd">
+          <b>操作日志</b>
+          <button @click="clearLogs">清空</button>
+        </div>
+        <div class="log-bd">
+          <div v-if="!logs.length" class="meta">还没有操作。点左侧按钮，每次请求的过程和结果都会记在这里。</div>
+          <div v-for="item in logs" :key="item.id" class="item">
+            <div class="meta">
+              <span class="tag" :class="item.type">{{ item.type === 'ok' ? '成功' : '失败' }}</span>
+              {{ item.time }}　{{ item.label }}
+            </div>
+            <pre>{{ item.text }}</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="toast">
+    <div v-for="t in toasts" :key="t.id" :class="t.type">{{ t.message }}</div>
+  </div>
+  `,
+})
+
+app.mount('#app')
+</script>
+</body>
+</html>
