@@ -61,13 +61,13 @@ onMounted(load)
 .club-item { border-radius: 10px; }
 .club-head { display: flex; align-items: center; gap: 12px; }
 .club-avatar {
-  background: linear-gradient(135deg, #667eea, #764ba2);
+  background: linear-gradient(145deg, #0b4a3b, #13987a);
   font-weight: 600;
 }
 .club-info h4 { margin: 0 0 6px; font-size: 15px; }
 .club-desc {
   font-size: 13px;
-  color: #909399;
+  color: var(--ink-3);
   margin: 12px 0;
   min-height: 36px;
 }
@@ -75,7 +75,7 @@ onMounted(load)
   display: flex;
   justify-content: space-between;
   font-size: 12px;
-  color: #606266;
+  color: var(--ink-2);
 }
 .club-footer span { display: inline-flex; align-items: center; gap: 4px; }
 </style>

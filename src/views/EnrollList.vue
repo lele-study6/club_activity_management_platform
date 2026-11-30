@@ -122,5 +122,5 @@ onMounted(load)
 .title { font-weight: 600; }
 .summary { margin-bottom: 14px; }
 .bar { margin-bottom: 16px; }
-.strong { color: #409eff; font-weight: 700; }
+.strong { color: var(--brand); font-weight: 700; }
 </style>

@@ -145,10 +145,10 @@ onMounted(load)
 <style scoped>
 .audit-page { display: flex; flex-direction: column; gap: 16px; }
 .stat-card { border-radius: 10px; text-align: center; }
-.stat-value { font-size: 26px; font-weight: 700; color: #409eff; }
+.stat-value { font-size: 26px; font-weight: 700; color: var(--brand); }
 .stat-value.warning { color: #e6a23c; }
 .stat-value.success { color: #67c23a; }
-.stat-label { font-size: 13px; color: #909399; margin-top: 4px; }
+.stat-label { font-size: 13px; color: var(--ink-3); margin-top: 4px; }
 .table-card { border-radius: 10px; }
 .head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
 .title { font-weight: 600; }

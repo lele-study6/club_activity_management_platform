@@ -2,8 +2,10 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import MainLayout from '@/layouts/MainLayout.vue'
-
+import mobileRoutes from './modules/mobile.js'
 const routes = [
+  // 移动端路由（/m/*），由 modules/mobile.js 维护
+  ...mobileRoutes,
   {
     path: '/login',
     name: 'Login',
@@ -88,14 +90,16 @@ router.beforeEach((to) => {
 
   // 公开页面
   if (to.meta.public) {
-    // 已登录再访问登录页 → 回到角色首页
+    // 已登录再访问登录页 → 回到角色首页（移动端留在移动端）
+    if (to.path === '/m/login' && userStore.isLogin) return '/m/activities'
     if (to.path === '/login' && userStore.isLogin) return userStore.homePath
     return true
   }
 
-  // 未登录 → 去登录页，并记住来源
+  // 未登录 → 去登录页，并记住来源（移动端路径回移动端登录页，别把人踢到 PC）
   if (!userStore.isLogin) {
-    return { path: '/login', query: { redirect: to.fullPath } }
+    const loginPath = to.path.startsWith('/m') ? '/m/login' : '/login'
+    return { path: loginPath, query: { redirect: to.fullPath } }
   }
 
   // 角色校验
