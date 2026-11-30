@@ -6,6 +6,9 @@
         <span>社团活动平台</span>
       </div>
       <el-menu :default-active="activeMenu" router class="menu">
+        <el-menu-item index="/dashboard">
+          <el-icon><Odometer /></el-icon><span>首页概览</span>
+        </el-menu-item>
         <el-menu-item index="/activities">
           <el-icon><Grid /></el-icon><span>活动列表</span>
         </el-menu-item>
@@ -17,6 +20,9 @@
         </el-menu-item>
         <el-menu-item v-if="userStore.isAdmin" index="/admin/audit">
           <el-icon><CircleCheck /></el-icon><span>活动审核</span>
+        </el-menu-item>
+        <el-menu-item v-if="userStore.isAdmin" index="/admin/users">
+          <el-icon><UserFilled /></el-icon><span>用户管理</span>
         </el-menu-item>
       </el-menu>
     </el-aside>
