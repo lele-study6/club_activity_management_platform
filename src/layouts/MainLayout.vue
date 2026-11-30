@@ -21,17 +21,22 @@ function toggleAside() {
   localStorage.setItem(COLLAPSE_KEY, collapsed.value ? '1' : '0')
 }
 
-const MENU_BY_ROLE = {
-  admin: [
-    { path: '/admin/audit', label: '活动审核' },
-    { path: '/activities', label: '活动预览' },
-  ],
-  club: [
-    { path: '/club', label: '我的活动' },
-    { path: '/publish', label: '发布活动' },
-  ],
-}
-const menus = computed(() => MENU_BY_ROLE[user.role] || [])
+/** 合并两条分支的菜单：通用入口 + 角色专属入口 */
+const menus = computed(() => {
+  const items = [
+    { path: '/dashboard', label: '首页概览', icon: 'Odometer' },
+    { path: '/activities', label: '活动列表', icon: 'Grid' },
+  ]
+  if (user.canPublish) {
+    items.push({ path: '/publish', label: '发布活动', icon: 'Plus' })
+  }
+  items.push({ path: '/center', label: '个人中心', icon: 'User' })
+  if (user.isAdmin) {
+    items.push({ path: '/admin/audit', label: '活动审核', icon: 'CircleCheck' })
+    items.push({ path: '/admin/users', label: '用户管理', icon: 'UserFilled' })
+  }
+  return items
+})
 
 const activeMenu = computed(() => {
   const hit = menus.value.find((m) => route.path === m.path || route.path.startsWith(m.path + '/'))
@@ -39,6 +44,7 @@ const activeMenu = computed(() => {
 })
 
 const asideWidth = computed(() => (collapsed.value ? '64px' : '200px'))
+const profile = computed(() => user.user || {})
 
 async function onLogout() {
   await ElMessageBox.confirm('确定退出登录吗？', '提示', {
@@ -65,7 +71,8 @@ function onCommand(cmd) {
       </div>
       <el-menu :default-active="activeMenu" router :collapse="collapsed" class="shell-menu">
         <el-menu-item v-for="m in menus" :key="m.path" :index="m.path">
-          <span>{{ m.label }}</span>
+          <el-icon><component :is="m.icon" /></el-icon>
+          <template #title>{{ m.label }}</template>
         </el-menu-item>
       </el-menu>
     </el-aside>
@@ -84,9 +91,9 @@ function onCommand(cmd) {
 
         <el-dropdown trigger="click" @command="onCommand">
           <span class="user-box">
-            <el-avatar :size="28">{{ (user.name || '?').slice(0, 1) }}</el-avatar>
+            <el-avatar :size="28">{{ (profile.name || '?').slice(0, 1) }}</el-avatar>
             <el-tag size="small" type="success">{{ user.roleLabel }}</el-tag>
-            <span class="name">{{ user.clubName || user.name }}</span>
+            <span class="name">{{ profile.clubName || profile.name }}</span>
           </span>
           <template #dropdown>
             <el-dropdown-menu>

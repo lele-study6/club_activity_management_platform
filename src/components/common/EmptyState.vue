@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 
 const props = defineProps({
   /** 快捷类型：empty 无数据 / search 搜索无果 / error 加载失败 / network 断网 */
@@ -9,12 +10,18 @@ const props = defineProps({
   description: { type: String, default: '' },
   actionText: { type: String, default: '' },
   fill: { type: Boolean, default: false },
+  /** 可选：强制指定 mobile / pc，默认按当前路由判断 */
+  mode: { type: String, default: '' },
 })
 
 const emit = defineEmits(['action'])
+const route = useRoute()
 
 const IMAGE_MAP = { empty: 'default', search: 'search', error: 'error', network: 'network' }
 
+const isMobile = computed(() =>
+  props.mode ? props.mode === 'mobile' : route.path.startsWith('/m')
+)
 const imageName = computed(() => props.image || IMAGE_MAP[props.type] || 'default')
 const descText = computed(() =>
   props.description ||
@@ -26,7 +33,7 @@ const canAction = computed(() => Boolean(props.actionText))
 
 <template>
   <div class="empty-state" :class="{ 'is-fill': fill }">
-    <van-empty :image="imageName" :description="descText">
+    <van-empty v-if="isMobile" :image="imageName" :description="descText">
       <slot />
       <template v-if="canAction">
         <van-button size="small" type="primary" plain class="empty-action" @click="emit('action')">
@@ -34,6 +41,23 @@ const canAction = computed(() => Boolean(props.actionText))
         </van-button>
       </template>
     </van-empty>
+
+    <el-empty v-else :description="descText" :image-size="120">
+      <template #description>
+        <span>{{ descText }}</span>
+        <slot />
+        <el-button
+          v-if="canAction"
+          size="small"
+          type="primary"
+          plain
+          class="empty-action"
+          @click="emit('action')"
+        >
+          {{ actionText }}
+        </el-button>
+      </template>
+    </el-empty>
   </div>
 </template>
 
@@ -48,4 +72,3 @@ const canAction = computed(() => Boolean(props.actionText))
 .empty-action { margin-top: 12px; }
 :deep(.van-empty__image) { width: 120px; height: 120px; }
 </style>
-
