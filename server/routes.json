@@ -1,0 +1,4 @@
+{
+  "/api/auth/login": "/users?username=:username",
+  "/api/auth/register": "/users"
+}

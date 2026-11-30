@@ -1,0 +1,301 @@
+/**
+ * 前端演示数据（与 json-server 二选一，接口组可替换为真实后端）
+ * 包含：内置账号、我的报名、我的社团、首页推荐活动、轮播 Banner、公告。
+ */
+
+const REGISTER_KEY = 'campus_registered_users'
+
+export const MOCK_USERS = [
+  {
+    id: 'S1001',
+    username: 'student',
+    password: 'Student@123',
+    name: '林小棠',
+    role: 'student',
+    avatar: '🌸',
+    college: '计算机学院',
+    major: '计算机应用技术',
+    phone: '13802812046',
+    email: 'linxt@example.com',
+    bio: '热爱摄影与户外活动，期待在社团里认识更多朋友。'
+  },
+  {
+    id: 'C2001',
+    username: 'club',
+    password: 'Club@12345',
+    name: '陈一舟',
+    role: 'club_admin',
+    avatar: '🎯',
+    college: '团委社团联合会',
+    major: '活动策划部',
+    phone: '13908017788',
+    email: 'chenyz@example.com',
+    bio: '摄影社团负责人，负责社团活动发布与成员管理。'
+  },
+  {
+    id: 'A3001',
+    username: 'admin',
+    password: 'Admin@1234',
+    name: '王老师',
+    role: 'system_admin',
+    avatar: '🛡️',
+    college: '校团委',
+    major: '系统管理',
+    phone: '13700010001',
+    email: 'admin@example.com',
+    bio: '负责平台活动审核、社团与用户的全局管理。'
+  }
+]
+
+export function readRegistered() {
+  try {
+    const raw = localStorage.getItem(REGISTER_KEY)
+    if (!raw) return []
+    const list = JSON.parse(raw)
+    return Array.isArray(list) ? list : []
+  } catch {
+    return []
+  }
+}
+
+export function writeRegistered(list) {
+  try {
+    localStorage.setItem(REGISTER_KEY, JSON.stringify(list || []))
+  } catch (err) {
+    console.error('写入本地注册表失败：', err)
+  }
+}
+
+export function findUser(username) {
+  const name = (username || '').trim()
+  const local = readRegistered().find((u) => (u.username || '').trim() === name)
+  return MOCK_USERS.find((u) => u.username === name) || local || null
+}
+
+/** 按账号 + 手机号匹配用户（找回密码校验用） */
+export function findByAccountPhone(username, phone) {
+  const name = (username || '').trim()
+  const mobile = (phone || '').trim()
+  const all = [...MOCK_USERS, ...readRegistered()]
+  return all.find((u) => (u.username || '').trim() === name && (u.phone || '') === mobile) || null
+}
+
+/** 重置注册表中指定账号的密码，返回是否成功 */
+export function updatePassword(username, newPassword) {
+  const name = (username || '').trim()
+  const list = readRegistered()
+  const target = list.find((u) => (u.username || '').trim() === name)
+  if (!target) return false
+  target.password = newPassword
+  writeRegistered(list)
+  return true
+}
+
+/** 从注册表移除指定账号（注销账号），返回是否成功；内置演示账号不在注册表内 */
+export function removeUser(username) {
+  const name = (username || '').trim()
+  const list = readRegistered()
+  const idx = list.findIndex((u) => (u.username || '').trim() === name)
+  if (idx === -1) return false
+  list.splice(idx, 1)
+  writeRegistered(list)
+  return true
+}
+
+// 我的报名记录
+export const MY_ENROLLS = [
+  {
+    enrollId: 'E001',
+    activityId: 'A101',
+    title: '秋日环湖骑行团建',
+    clubName: '骑行爱好者协会',
+    date: '2026-11-20 09:00',
+    place: '学校东门集合点',
+    status: 'signed',
+    statusLabel: '已签到'
+  },
+  {
+    enrollId: 'E002',
+    activityId: 'A102',
+    title: '短视频创作公益讲座',
+    clubName: '新媒体工作室',
+    date: '2026-11-25 14:30',
+    place: '艺术楼 302 报告厅',
+    status: 'enrolled',
+    statusLabel: '待签到'
+  },
+  {
+    enrollId: 'E003',
+    activityId: 'A103',
+    title: '校园十佳歌手海选',
+    clubName: '音乐社',
+    date: '2026-10-18 19:00',
+    place: '大学生活动中心礼堂',
+    status: 'finished',
+    statusLabel: '已结束'
+  }
+]
+
+// 我的社团
+export const MY_CLUBS = [
+  {
+    clubId: 'C01',
+    name: '骑行爱好者协会',
+    role: '成员',
+    memberCount: 128,
+    motto: '用车轮丈量校园的每一条路',
+    joinedAt: '2025-09-12'
+  },
+  {
+    clubId: 'C02',
+    name: '新媒体工作室',
+    role: '成员',
+    memberCount: 56,
+    motto: '记录校园，传播热爱',
+    joinedAt: '2026-03-02'
+  }
+]
+
+// 社团管理员视角：管理中的社团
+export const MANAGED_CLUBS = [
+  {
+    clubId: 'C10',
+    name: '摄影社团',
+    role: '负责人',
+    memberCount: 86,
+    motto: '定格光影，记录青春',
+    joinedAt: '2024-09-01'
+  }
+]
+
+// 系统管理员概览
+export const ADMIN_OVERVIEW = {
+  clubCount: 24,
+  activityCount: 132,
+  enrollCount: 1860,
+  pendingAudit: 5
+}
+
+// 首页轮播 Banner
+export const BANNERS = [
+  {
+    id: 'b1',
+    title: '金秋社团文化节',
+    desc: '百团联动 · 等你来玩',
+    emoji: '🎪',
+    bg: 'linear-gradient(135deg, #6a8bff 0%, #8f6bff 100%)'
+  },
+  {
+    id: 'b2',
+    title: '周末骑行团建',
+    desc: '用车轮丈量校园，邂逅秋日风光',
+    emoji: '🚴',
+    bg: 'linear-gradient(135deg, #38b2ac 0%, #4f7cff 100%)'
+  },
+  {
+    id: 'b3',
+    title: '新生摄影大赛',
+    desc: '定格属于你的校园瞬间，赢取社团周边',
+    emoji: '📷',
+    bg: 'linear-gradient(135deg, #f6a609 0%, #ee6a50 100%)'
+  }
+]
+
+// 首页推荐活动
+export const RECOMMEND_ACTIVITIES = [
+  {
+    activityId: 'A201',
+    title: '秋日环湖骑行团建',
+    clubName: '骑行爱好者协会',
+    date: '2026-11-20 09:00',
+    place: '学校东门集合点',
+    capacity: 60,
+    enrolled: 42,
+    status: 'enrolling',
+    emoji: '🚴'
+  },
+  {
+    activityId: 'A202',
+    title: '短视频创作公益讲座',
+    clubName: '新媒体工作室',
+    date: '2026-11-25 14:30',
+    place: '艺术楼 302 报告厅',
+    capacity: 120,
+    enrolled: 120,
+    status: 'ongoing',
+    emoji: '🎬'
+  },
+  {
+    activityId: 'A203',
+    title: '校园十佳歌手海选',
+    clubName: '音乐社',
+    date: '2026-12-05 19:00',
+    place: '大学生活动中心礼堂',
+    capacity: 300,
+    enrolled: 186,
+    status: 'enrolling',
+    emoji: '🎤'
+  },
+  {
+    activityId: 'A204',
+    title: '编程马拉松 Hackathon',
+    clubName: '计算机协会',
+    date: '2026-10-18 09:00',
+    place: '实验楼 501',
+    capacity: 40,
+    enrolled: 40,
+    status: 'finished',
+    emoji: '💻'
+  }
+]
+
+// 首页公告
+export const NOTICES = [
+  { id: 'n1', title: '关于开展 2026 秋季学期社团活动立项申报的通知', date: '2026-11-10' },
+  { id: 'n2', title: '本周六环湖骑行活动集合地点变更至东门旗杆下', date: '2026-11-08' },
+  { id: 'n3', title: '社团招新补录通道开放，截止 11 月 30 日', date: '2026-11-05' },
+  { id: 'n4', title: '年度优秀社团评选开始提名，欢迎各社团申报', date: '2026-11-01' }
+]
+
+// 我的收藏（页面开发 A · 个人中心）
+export const MY_FAVORITES = [
+  {
+    favId: 'F101',
+    title: '校园十佳歌手海选',
+    clubName: '音乐社',
+    emoji: '🎤',
+    date: '2026-12-05 19:00',
+    place: '大学生活动中心礼堂',
+    favoritedAt: '2026-11-06'
+  },
+  {
+    favId: 'F102',
+    title: '新生摄影大赛',
+    clubName: '摄影协会',
+    emoji: '📷',
+    date: '2026-12-12 14:00',
+    place: '图书馆一楼展厅',
+    favoritedAt: '2026-11-02'
+  },
+  {
+    favId: 'F103',
+    title: '编程马拉松 Hackathon',
+    clubName: '计算机协会',
+    emoji: '💻',
+    date: '2026-10-18 09:00',
+    place: '实验楼 501',
+    favoritedAt: '2026-09-28'
+  }
+]
+
+// 我的积分（页面开发 A · 个人中心）
+export const MY_POINTS = {
+  total: 680,
+  records: [
+    { id: 'P101', title: '成功报名「秋日环湖骑行团建」', change: 20, date: '2026-11-10' },
+    { id: 'P102', title: '参与社团活动「短视频创作公益讲座」', change: 30, date: '2026-11-08' },
+    { id: 'P103', title: '加入「骑行爱好者协会」', change: 15, date: '2026-09-12' },
+    { id: 'P104', title: '社团招新季打卡奖励', change: 50, date: '2026-09-05' },
+    { id: 'P105', title: '完善个人资料', change: 10, date: '2026-09-01' }
+  ]
+}
