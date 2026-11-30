@@ -366,5 +366,6 @@ button {
 }
 
 .phone-shell .page {
-  padding-bottom: 78px;
+  /* 78px 是 Tabbar 高度，再叠加全面屏安全区 */
+  padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px));
 }

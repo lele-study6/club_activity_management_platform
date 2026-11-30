@@ -12,6 +12,7 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    host: true, // 监听 0.0.0.0，手机用局域网 IP 访问
     open: true,
   },
 })

@@ -56,13 +56,16 @@ function onTabChange(index) {
   width: 100%;
   max-width: 520px;
   z-index: 60;
+  /* 全面屏底部安全区，避免 Tabbar 压在系统手势条上 */
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: #fff;
   box-shadow: 0 -6px 18px rgba(19, 36, 32, 0.06);
 }
 
 .phone-console {
   position: fixed;
   left: 50%;
-  bottom: 18px;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   z-index: 60;
   display: inline-flex;

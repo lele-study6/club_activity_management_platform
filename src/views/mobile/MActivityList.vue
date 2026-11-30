@@ -147,4 +147,20 @@ onMounted(async () => {
 .hero__stat span { font-size: 10px; opacity: 0.66; letter-spacing: 0.08em; }
 .toolbar { padding: 10px 6px 0; background: #fff; }
 .list { padding: 12px 14px 0; }
+
+/* 小屏（320–375）：标题和留白收一收，避免 hero 挤成两行 */
+@media (max-width: 375px) {
+  .hero { padding: 18px 16px 16px; }
+  .hero__title { font-size: 20px; margin-bottom: 12px; }
+  .hero__stats { gap: 16px; }
+  .hero__stat strong { font-size: 17px; }
+  .toolbar { padding: 8px 2px 0; }
+  .list { padding: 10px 10px 0; }
+}
+
+/* 大屏手机（≥430）：把呼吸感还给内容 */
+@media (min-width: 430px) {
+  .hero { padding: 26px 24px 22px; }
+  .list { padding: 14px 18px 0; }
+}
 </style>

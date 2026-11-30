@@ -550,4 +550,15 @@ onMounted(load)
 .detail__bar-main {
   flex: 1;
 }
+
+/* 小屏：标题降一档，底栏两个按钮别挤成一行字 */
+@media (max-width: 375px) {
+  .detail__title { font-size: 19px; }
+  .detail__bar { padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); gap: 8px; }
+}
+
+/* 大屏手机：底栏按钮别拉太长 */
+@media (min-width: 430px) {
+  .detail__bar { max-width: 480px; margin: 0 auto; }
+}
 </style>

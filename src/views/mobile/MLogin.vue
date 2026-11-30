@@ -346,4 +346,15 @@ async function onSubmit() {
   color: var(--ink-3);
   text-align: center;
 }
+
+/* 小屏（320–375）：卡片内边距与标题降一档，保证按钮不贴着边缘 */
+@media (max-width: 375px) {
+  .login { padding: 20px 12px; }
+  .login__card { padding: 20px 16px 16px; border-radius: 18px; }
+  .login__title { font-size: 21px; }
+}
+
+@media (min-width: 430px) {
+  .login__card { max-width: 400px; }
+}
 </style>

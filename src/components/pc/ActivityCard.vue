@@ -144,4 +144,10 @@ defineEmits(['open'])
   font-size: 11px;
   color: var(--ink-3);
 }
+
+/* 小屏：卡片内边距与标题字号跟着收 */
+@media (max-width: 360px) {
+  .act-card { gap: 10px; padding: 10px; }
+  .act-card__title { font-size: 14px; }
+}
 </style>

@@ -257,4 +257,12 @@ onMounted(load)
   font-size: 11px;
   color: var(--ink-3);
 }
+
+/* 小屏：头像与留白同步收窄 */
+@media (max-width: 375px) {
+  .profile { padding: 18px 16px; gap: 10px; }
+  .profile__avatar { width: 40px; height: 40px; font-size: 16px; }
+  .profile__name { font-size: 17px; }
+  .body { padding: 10px 10px 0; }
+}
 </style>
