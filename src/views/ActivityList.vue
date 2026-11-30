@@ -1,82 +1,176 @@
 <template>
-  <div class="container">  <!--就改这一行，加class="container"，其余template内容原样不动-->
+  <div class="container">
     <h2>社团活动列表</h2>
-    <el-button type="primary" @click="dialogVisible = true">发布新活动</el-button>
-    <!--下面所有 el‑row、el‑col、ActivityCard、el‑dialog全部不动-->
-    <el-row :gutter="20" style="margin-top:20px">
-      <el-col span="8" v-for="act in activityList" :key="act.id">
-        <ActivityCard :activity="act" @click-item="toDetail" />
-      </el-col>
-    </el-row>
 
-    <el-dialog v-model="dialogVisible" title="发布社团活动">
-      <el-form :model="form">
-        <el-form-item label="活动标题">
-          <el-input v-model="form.title"></el-input>
+    <div class="search-bar">
+      <el-input v-model="searchKeyword" placeholder="输入活动名称搜索" style="width:320px"></el-input>
+    </div>
+
+    <div v-if="loading" class="loading-wrap">加载中……</div>
+
+    <div class="card-wrap" v-else>
+      <ActivityCard
+        v-for="item in filterList"
+        :key="item.id"
+        :activity="item"
+        @join="onJoin"
+        @detail="onDetail"
+      >
+        <template #header-extra>
+          <span style="color:#999;font-size:12px">容量：{{item.current}}/{{item.max}}</span>
+        </template>
+      </ActivityCard>
+    </div>
+
+    <el-dialog v-model="dialogVisible" title="编辑活动">
+      <el-form :model="editForm" label-width="80px">
+        <el-form-item label="活动名称">
+          <el-input v-model="editForm.name"></el-input>
+        </el-form-item>
+        <el-form-item label="活动描述">
+          <el-input v-model="editForm.desc" type="textarea"></el-input>
         </el-form-item>
         <el-form-item label="活动时间">
-          <el-input v-model="form.date"></el-input>
+          <el-input v-model="editForm.time"></el-input>
         </el-form-item>
         <el-form-item label="活动地点">
-          <el-input v-model="form.place"></el-input>
+          <el-input v-model="editForm.place"></el-input>
         </el-form-item>
-        <el-form-item label="容纳人数">
-          <el-input v-model.number="form.capacity"></el-input>
+        <el-form-item label="当前人数">
+          <el-input v-model.number="editForm.current"></el-input>
+        </el-form-item>
+        <el-form-item label="最大人数">
+          <el-input v-model.number="editForm.max"></el-input>
+        </el-form-item>
+        <el-form-item label="状态">
+          <el-select v-model="editForm.status">
+            <el-option label="报名中" value="报名中"></el-option>
+            <el-option label="进行中" value="进行中"></el-option>
+            <el-option label="已结束" value="已结束"></el-option>
+          </el-select>
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible=false">取消</el-button>
-        <el-button type="primary" @click="submitPublish">提交发布</el-button>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="submitEdit">保存修改</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
-<script setup>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+<script>
 import ActivityCard from '../components/ActivityCard.vue'
 
-const router = useRouter()
-const dialogVisible = ref(false)
-
-const form = ref({
-  title:'',
-  date:'',
-  place:'',
-  capacity:''
-})
-
-const activityList = ref([
-  {id:1,title:"春游踏青",date:"2026‑11‑20",place:"乐山公园",capacity:50,status:"报名中"},
-  {id:2,title:"社团例会",date:"2026‑11‑15",place:"教学楼201",capacity:30,status:"进行中"},
-  {id:3,title:"周年晚会",date:"2026‑11‑01",place:"大礼堂",capacity:200,status:"已结束"}
-])
-
-const toDetail = (id)=>{
-  router.push(`/activity/${id}`)
-}
-
-const submitPublish = ()=>{
-  console.log("提交活动表单",form.value)
-  dialogVisible.value = false
+export default {
+  components: {
+    ActivityCard
+  },
+  data() {
+    return {
+      loading: false,
+      searchKeyword: '',
+      dialogVisible: false,
+      editForm: {
+        id: null,
+        name: '',
+        desc: '',
+        time: '',
+        place: '',
+        current: 0,
+        max: 0,
+        status: ''
+      },
+      activityList: []
+    }
+  },
+  computed: {
+    filterList() {
+      if (!this.searchKeyword) return this.activityList
+      return this.activityList.filter(item => {
+        return item.name.includes(this.searchKeyword)
+      })
+    }
+  },
+  mounted() {
+    this.getList()
+  },
+  methods: {
+    // 获取全部活动列表
+    async getList() {
+      this.loading = true
+      try {
+        const res = await this.$axios.get('/activities')
+        this.activityList = res.data
+      } catch (err) {
+        console.error('获取活动列表失败：', err)
+        this.$message.error('活动列表加载失败')
+      } finally {
+        this.loading = false
+      }
+    },
+    // 报名
+    onJoin(act) {
+      // 这里交给接口同学统一写 /enrolls 报名接口
+      console.log('报名活动', act)
+      this.$message.success(`报名：${act.name}`)
+    },
+    // 跳转详情
+    onDetail(act) {
+      this.$router.push({
+        name: 'ActivityDetail',
+        params: { id: act.id }
+      })
+    },
+    // 打开编辑弹窗回填
+    openEditDialog(row) {
+      this.editForm = { ...row }
+      this.dialogVisible = true
+    },
+    // 提交编辑 PUT
+    async submitEdit() {
+      try {
+        await this.$axios.put(`/activities/${this.editForm.id}`, this.editForm)
+        this.$message.success('修改成功')
+        this.dialogVisible = false
+        // 修改完重新拉取列表刷新页面
+        this.getList()
+      } catch (err) {
+        console.error('修改失败：', err)
+        this.$message.error('修改活动失败')
+      }
+    }
+  }
 }
 </script>
 
 <style scoped>
-/* 只把这一段加到文件末尾，前面template和script不动！！ */
-:deep(.el-card) {
-  height: 240px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space‑between;
-}
 .container {
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 32px 20px;
+  padding: 40px 24px;
 }
 h2 {
-  margin‑bottom: 24px;
+  text-align: center;
+  color: #333;
+  margin-bottom: 24px;
+  font-size: 28px;
+}
+.search-bar {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 32px;
+}
+.loading-wrap {
+  text-align: center;
+  font-size:16px;
+  color:#666;
+  padding:40px;
+}
+.card-wrap {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 40px;
+  row-gap: 40px;
+  justify-content: center;
+  max-width: 1200px;
+  margin: 0 auto;
 }
 </style>
