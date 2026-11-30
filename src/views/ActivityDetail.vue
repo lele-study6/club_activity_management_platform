@@ -235,7 +235,7 @@ onMounted(load)
 .poster {
   height: 200px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(145deg, #0b4a3b 0%, #0f8a6d 62%, #13987a 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -257,9 +257,9 @@ onMounted(load)
 
 .desc-table { margin-bottom: 8px; }
 .section-title { font-size: 15px; margin: 18px 0 8px; }
-.description { line-height: 1.8; color: #606266; font-size: 14px; white-space: pre-wrap; }
+.description { line-height: 1.8; color: var(--ink-2); font-size: 14px; white-space: pre-wrap; }
 
-.progress-text { font-size: 12px; color: #909399; margin: 8px 0 14px; }
+.progress-text { font-size: 12px; color: var(--ink-3); margin: 8px 0 14px; }
 .tip { margin-bottom: 12px; }
 .enroll-btn { width: 100%; margin-bottom: 10px; }
 
@@ -273,10 +273,10 @@ onMounted(load)
   grid-template-rows: repeat(15, 1fr);
   padding: 6px;
   background: #fff;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--line);
   border-radius: 8px;
 }
 .qr-cell { background: transparent; }
-.qr-cell.dark { background: #303133; }
-.qr-hint { font-size: 12px; color: #909399; margin-top: 10px; }
+.qr-cell.dark { background: var(--ink); }
+.qr-hint { font-size: 12px; color: var(--ink-3); margin-top: 10px; }
 </style>

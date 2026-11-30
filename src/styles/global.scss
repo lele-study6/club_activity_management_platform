@@ -1,29 +1,32 @@
 /* 全局设计令牌与基础样式 */
 @use './variables.scss' as *;
 
+// 短名别名，值全部来自 variables.scss，改色只改那一个文件
 :root {
-  --brand: #0f8a6d;
-  --brand-strong: #0a6b54;
-  --brand-deep: #073f33;
-  --brand-soft: #e8f4ef;
-  --accent: #e2a03c;
-  --accent-soft: #fdf3e2;
-  --ink: #132420;
-  --ink-2: #4a605a;
-  --ink-3: #829691;
-  --line: #e3eae6;
-  --bg: #f4f7f5;
-  --card: #ffffff;
-  --radius: 16px;
-  --radius-sm: 10px;
-  --shadow-sm: 0 2px 10px rgba(19, 36, 32, 0.05);
-  --shadow-md: 0 12px 34px rgba(19, 36, 32, 0.09);
+  --brand: #{$brand};
+  --brand-strong: #{$brand-strong};
+  --brand-deep: #{$brand-deep};
+  --brand-soft: #{$brand-soft};
+  --accent: #{$accent};
+  --accent-soft: #{$accent-soft};
+  --ink: #{$ink};
+  --ink-2: #{$ink-2};
+  --ink-3: #{$ink-3};
+  --line: #{$line};
+  --bg: #{$bg};
+  --card: #{$card};
+  --radius: #{$radius};
+  --radius-sm: #{$radius-sm};
+  --shadow-sm: #{$shadow-sm};
+  --shadow-md: #{$shadow-md};
 
   /* Vant 主题变量 */
   --van-primary-color: var(--brand);
-  --van-success-color: #12a05f;
-  --van-warning-color: #d99420;
-  --van-danger-color: #cf4a3f;
+  /* Vant 内部还有直接引用 --van-blue 的地方，一并改绿，否则链接/图标还是蓝的 */
+  --van-blue: var(--brand);
+  --van-success-color: #{$success};
+  --van-warning-color: #{$warning};
+  --van-danger-color: #{$danger};
   --van-text-color: var(--ink);
   --van-text-color-2: var(--ink-2);
   --van-text-color-3: var(--ink-3);

@@ -120,7 +120,7 @@ async function onSubmit() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #6a11cb 100%);
+  background: linear-gradient(145deg, #073f33 0%, #0a6b54 48%, #0f8a6d 100%);
   overflow: hidden;
 }
 .bg-orb {
@@ -129,8 +129,8 @@ async function onSubmit() {
   filter: blur(70px);
   opacity: .5;
 }
-.orb-1 { width: 380px; height: 380px; background: #4facfe; top: -80px; left: -60px; }
-.orb-2 { width: 460px; height: 460px; background: #f093fb; bottom: -140px; right: -100px; }
+.orb-1 { width: 380px; height: 380px; background: #2fa98a; top: -80px; left: -60px; }
+.orb-2 { width: 460px; height: 460px; background: #e2a03c; bottom: -140px; right: -100px; }
 
 .login-card {
   position: relative;
@@ -142,8 +142,8 @@ async function onSubmit() {
 }
 .brand { text-align: center; margin-bottom: 18px; }
 .brand-icon { font-size: 40px; }
-.brand h1 { margin: 6px 0 4px; font-size: 20px; color: #303133; }
-.brand .sub { margin: 0; font-size: 12px; color: #909399; }
+.brand h1 { margin: 6px 0 4px; font-size: 20px; color: var(--ink); }
+.brand .sub { margin: 0; font-size: 12px; color: var(--ink-3); }
 .submit-btn { width: 100%; letter-spacing: 4px; }
 .accounts { display: flex; flex-direction: column; gap: 8px; }
 .account-tag {

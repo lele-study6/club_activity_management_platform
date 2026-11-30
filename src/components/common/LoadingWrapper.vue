@@ -35,6 +35,6 @@ const styleObj = computed(() => (props.minHeight ? { minHeight: `${props.minHeig
 <style scoped>
 .loading-wrapper { width: 100%; }
 .skeleton-item { margin-bottom: 12px; padding: 12px; background: #fff; border-radius: 12px; }
-.loading-tip { margin: 8px 0 0; font-size: 12px; color: #969799; text-align: center; }
+.loading-tip { margin: 8px 0 0; font-size: 12px; color: var(--ink-3); text-align: center; }
 </style>
 

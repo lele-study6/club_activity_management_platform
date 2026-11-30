@@ -202,5 +202,5 @@ onMounted(loadMine)
 .card-head { display: flex; align-items: center; gap: 12px; }
 .title { font-weight: 600; }
 .form { max-width: 720px; }
-.hint { margin-left: 12px; font-size: 12px; color: #909399; }
+.hint { margin-left: 12px; font-size: 12px; color: var(--ink-3); }
 </style>

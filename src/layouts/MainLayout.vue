@@ -107,13 +107,13 @@ function onCommand(cmd) {
 </template>
 
 <style scoped>
-.pc-shell { min-height: 100vh; background: #f7f8fa; }
-.shell-aside { background: #fff; border-right: 1px solid #ebedf0; transition: width 0.2s; overflow: hidden; }
+.pc-shell { min-height: 100vh; background: var(--bg); }
+.shell-aside { background: #fff; border-right: 1px solid var(--line); transition: width 0.2s; overflow: hidden; }
 .shell-aside.collapsed .brand { justify-content: center; }
-.brand { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 16px; font-size: 15px; font-weight: 600; color: #1f6feb; white-space: nowrap; }
-.brand-dot { width: 8px; height: 8px; border-radius: 50%; background: #1f6feb; flex: 0 0 auto; }
+.brand { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 16px; font-size: 15px; font-weight: 600; color: var(--brand); white-space: nowrap; }
+.brand-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--brand); flex: 0 0 auto; }
 .shell-menu { border-right: none; }
-.shell-header { display: flex; align-items: center; justify-content: space-between; background: #fff; border-bottom: 1px solid #ebedf0; }
+.shell-header { display: flex; align-items: center; justify-content: space-between; background: #fff; border-bottom: 1px solid var(--line); }
 .header-left { display: flex; align-items: center; gap: 12px; }
 .collapse-btn { font-size: 16px; }
 .user-box { display: flex; align-items: center; gap: 8px; cursor: pointer; }

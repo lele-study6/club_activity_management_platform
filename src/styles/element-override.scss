@@ -1,11 +1,97 @@
+// ============================================================
 // Element Plus 主题覆盖（移动端 + UI 负责）
-// 现状：项目主用 Vant，Element Plus 尚未接入任何组件，所以这里先留空壳。
-// 真要用 EP 时，先把下面两行启用，并在 main.js 里按需注册组件，同时注意和 Vant 的全局样式隔离。
+//
+// 项目用的是 element-plus/dist/index.css（预编译版），所以不去改 theme-chalk 源码，
+// 而是走 EP 2.x 官方的 CSS 变量入口把主色/圆角/文字色对齐到本项目的绿系令牌。
+// 配色只有一份来源：styles/variables.scss。
+// ============================================================
+@use './variables.scss' as *;
 
-// @forward 'element-plus/theme-chalk/src/common/var.scss' with (
-//   $colors: (
-//     'primary': ('base': #1f6feb),
-//     'success': ('base': #07c160),
-//     'danger':  ('base': #ee0a24),
-//   )
-// );
+:root {
+  /* 主色：默认的 EP 蓝 #409eff → 本项目绿 #0f8a6d */
+  --el-color-primary: #{$brand};
+  --el-color-primary-light-3: #{mix(#ffffff, $brand, 30%)};
+  --el-color-primary-light-5: #{mix(#ffffff, $brand, 50%)};
+  --el-color-primary-light-7: #{mix(#ffffff, $brand, 70%)};
+  --el-color-primary-light-8: #{mix(#ffffff, $brand, 80%)};
+  --el-color-primary-light-9: #{mix(#ffffff, $brand, 90%)};
+  --el-color-primary-dark-2: #{mix(#000000, $brand, 20%)};
+
+  /* 语义色对齐 Vant 那一套，避免同一页面两种红/两种绿 */
+  --el-color-success: #{$success};
+  --el-color-warning: #{$warning};
+  --el-color-danger: #{$danger};
+  --el-color-error: #{$danger};
+
+  /* 文字与背景 */
+  --el-text-color-primary: #{$ink};
+  --el-text-color-regular: #{$ink-2};
+  --el-text-color-secondary: #{$ink-3};
+  --el-text-color-placeholder: #{$ink-3};
+  --el-border-color: #{$line};
+  --el-border-color-light: #{$line};
+  --el-border-color-lighter: #{$line};
+  --el-bg-color: #{$card};
+  --el-bg-color-page: #{$bg};
+  --el-fill-color-blank: #{$card};
+
+  /* 圆角：和卡片/按钮的 10–16px 体系对齐 */
+  --el-border-radius-base: #{$radius-sm};
+  --el-border-radius-small: 6px;
+  --el-border-radius-round: 999px;
+}
+
+/* ---------- 组件级微调：只改“一眼能看出是两套设计”的地方 ---------- */
+
+/* 卡片：EP 默认是硬边框 + 直角，这里改成项目里的软阴影圆角卡 */
+.el-card {
+  border-color: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+/* 表格：表头用浅绿底，和移动端列表的分组头一致 */
+.el-table th.el-table__cell {
+  background: var(--brand-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.el-table {
+  --el-table-border-color: var(--line);
+  --el-table-header-bg-color: var(--brand-soft);
+  --el-table-row-hover-bg-color: var(--brand-soft);
+}
+
+/* 标签统一成胶囊形 */
+.el-tag {
+  border-radius: 999px;
+}
+
+/* 输入框 / 文本域圆角 */
+.el-input__wrapper,
+.el-select__wrapper,
+.el-textarea__inner {
+  border-radius: var(--radius-sm);
+}
+
+/* 弹窗与抽屉 */
+.el-dialog,
+.el-drawer {
+  border-radius: var(--radius);
+}
+
+/* 侧边栏选中项用品牌色 */
+.el-menu-item.is-active {
+  color: var(--el-color-primary);
+  background: var(--brand-soft);
+}
+
+/* 主按钮的 hover/active 颜色交给上面的变量，这里只补圆角 */
+.el-button {
+  border-radius: var(--radius-sm);
+}
+
+.el-button.is-round {
+  border-radius: 999px;
+}

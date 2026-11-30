@@ -8,18 +8,18 @@ const props = defineProps({
   variant: { type: String, default: 'hero' }, // hero | thumb
 })
 
-/** 由活动 id 派生稳定色相（142 ~ 200 的青绿色区间，贴合站点主色） */
+/** 由活动 id 派生稳定色相（146~175 的青绿区间，保证任何 id 都落在绿系，不会跑出蓝/紫） */
 const hue = computed(() => {
   const str = String(props.seed)
   let hash = 0
   for (let i = 0; i < str.length; i += 1) hash = (hash * 33 + str.charCodeAt(i)) % 360
-  return 142 + (hash % 56)
+  return 146 + (hash % 30)
 })
 
 const style = computed(() => ({
-  '--ph-1': `hsl(${hue.value} 38% 22%)`,
-  '--ph-2': `hsl(${hue.value} 44% 34%)`,
-  '--ph-3': `hsl(${(hue.value + 22) % 360} 58% 52%)`,
+  '--ph-1': `hsl(${hue.value} 42% 20%)`,
+  '--ph-2': `hsl(${hue.value} 46% 32%)`,
+  '--ph-3': `hsl(${hue.value + 14} 40% 46%)`,
 }))
 
 const mark = computed(() => (props.clubName || props.title || '社团').slice(0, 2))
