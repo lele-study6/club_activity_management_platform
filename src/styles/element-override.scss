@@ -1,0 +1,11 @@
+// Element Plus 主题覆盖（移动端 + UI 负责）
+// 现状：项目主用 Vant，Element Plus 尚未接入任何组件，所以这里先留空壳。
+// 真要用 EP 时，先把下面两行启用，并在 main.js 里按需注册组件，同时注意和 Vant 的全局样式隔离。
+
+// @forward 'element-plus/theme-chalk/src/common/var.scss' with (
+//   $colors: (
+//     'primary': ('base': #1f6feb),
+//     'success': ('base': #07c160),
+//     'danger':  ('base': #ee0a24),
+//   )
+// );
