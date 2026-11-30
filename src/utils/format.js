@@ -1,3 +1,5 @@
+/** 通用格式化工具（合并移动端与 PC 端两侧实现） */
+
 const WEEK_LABEL = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 const DAY = 24 * 60 * 60 * 1000
 
@@ -25,8 +27,21 @@ export function formatTime(value) {
   return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`
 }
 
-export function formatDateTime(value) {
-  return `${formatDate(value)} ${formatTime(value)}`
+/**
+ * 日期时间格式化：YYYY-MM-DD HH:mm
+ * 支持自定义 pattern，例如 formatDateTime(new Date(), 'YYYY年MM月DD日')
+ */
+export function formatDateTime(date, pattern = 'YYYY-MM-DD HH:mm') {
+  const d = date ? toDate(date) : new Date()
+  if (Number.isNaN(d.getTime())) return '-'
+  const map = {
+    YYYY: d.getFullYear(),
+    MM: pad2(d.getMonth() + 1),
+    DD: pad2(d.getDate()),
+    HH: pad2(d.getHours()),
+    mm: pad2(d.getMinutes()),
+  }
+  return pattern.replace(/YYYY|MM|DD|HH|mm/g, (k) => map[k])
 }
 
 /** 今天 / 明天 / 后天 / 周三 / 11月20日 */
@@ -45,9 +60,7 @@ export function dayLabel(value, now = new Date()) {
 export function formatRange(value, durationHours = 2) {
   const start = toDate(value)
   const end = new Date(start.getTime() + durationHours * 60 * 60 * 1000)
-  return `${start.getMonth() + 1}月${start.getDate()}日 ${WEEK_LABEL[start.getDay()]} ${formatTime(
-    start,
-  )} - ${formatTime(end)}`
+  return `${start.getMonth() + 1}月${start.getDate()}日 ${WEEK_LABEL[start.getDay()]} ${formatTime(start)} - ${formatTime(end)}`
 }
 
 /** 相对时间：刚刚 / 5 分钟前 / 2 天前 */
@@ -55,7 +68,7 @@ export function timeAgo(value, now = Date.now()) {
   const ts = toDate(value).getTime()
   const diff = Math.max(now - ts, 0)
   if (diff < 60 * 1000) return '刚刚'
-  if (diff < 60 * 60 * 1000) return `${Math.floor(diff / (60 * 1000))} 分钟前`
+  if (diff < 60 * 60 * 1000) return `${Math.floor(diff / 60 / 1000)} 分钟前`
   if (diff < DAY) return `${Math.floor(diff / (60 * 60 * 1000))} 小时前`
   if (diff < 30 * DAY) return `${Math.floor(diff / DAY)} 天前`
   return formatDate(value)
@@ -91,6 +104,16 @@ export function downloadCsv(filename, rows) {
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/** 问候语按小时返回 */
+export function greetingByHour(date = new Date()) {
+  const h = date.getHours()
+  if (h < 6) return '夜深了'
+  if (h < 12) return '上午好'
+  if (h < 14) return '中午好'
+  if (h < 18) return '下午好'
+  return '晚上好'
 }
 
 export { pad2 }
