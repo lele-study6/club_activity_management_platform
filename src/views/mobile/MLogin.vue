@@ -216,8 +216,8 @@ async function onSubmit() {
   font-size: 20px;
   font-weight: 700;
   color: #fff;
-  background: linear-gradient(140deg, #0f8a6d, #073f33);
-  box-shadow: 0 8px 18px rgba(15, 138, 109, 0.32);
+  background: linear-gradient(140deg, #4f7cff, #6a5cff);
+  box-shadow: 0 8px 18px rgba(79, 124, 255, 0.32);
 }
 
 .login__eyebrow {

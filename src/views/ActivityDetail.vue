@@ -10,15 +10,21 @@
       <el-row :gutter="16">
         <el-col :xs="24" :md="16">
           <el-card shadow="never" class="block">
-            <!-- 活动海报占位 -->
+            <!-- 活动海报：管理员上传则展示上传图，否则使用默认海报 -->
             <div class="poster">
-              <div class="poster-inner">
+              <img
+                v-if="activity.poster"
+                :src="activity.poster"
+                :alt="activity.title"
+                class="poster-img"
+              />
+              <div v-else class="poster-inner">
                 <div class="poster-badge">{{ activity.clubName }}</div>
                 <div class="poster-title">{{ activity.title }}</div>
                 <div class="poster-meta">
                   {{ activity.date }} · {{ activity.place }}
                 </div>
-                <div class="poster-hint">活动海报占位图</div>
+                <div class="poster-hint">默认活动海报</div>
               </div>
             </div>
 
@@ -235,13 +241,14 @@ onMounted(load)
 .poster {
   height: 200px;
   border-radius: 10px;
-  background: linear-gradient(145deg, #0b4a3b 0%, #0f8a6d 62%, #13987a 100%);
+  background: var(--gradient);
   display: flex;
   align-items: center;
   justify-content: center;
   margin-bottom: 18px;
   overflow: hidden;
 }
+.poster-img { width: 100%; height: 100%; object-fit: cover; }
 .poster-inner { text-align: center; color: #fff; padding: 0 16px; }
 .poster-badge {
   display: inline-block;

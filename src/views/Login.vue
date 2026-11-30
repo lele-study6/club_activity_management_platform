@@ -120,7 +120,7 @@ async function onSubmit() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(145deg, #073f33 0%, #0a6b54 48%, #0f8a6d 100%);
+  background: linear-gradient(145deg, #2a3f80 0%, #4f7cff 48%, #8a6bff 100%);
   overflow: hidden;
 }
 .bg-orb {
@@ -129,8 +129,8 @@ async function onSubmit() {
   filter: blur(70px);
   opacity: .5;
 }
-.orb-1 { width: 380px; height: 380px; background: #2fa98a; top: -80px; left: -60px; }
-.orb-2 { width: 460px; height: 460px; background: #e2a03c; bottom: -140px; right: -100px; }
+.orb-1 { width: 380px; height: 380px; background: #5b8cff; top: -80px; left: -60px; }
+.orb-2 { width: 460px; height: 460px; background: #8a6bff; bottom: -140px; right: -100px; }
 
 .login-card {
   position: relative;

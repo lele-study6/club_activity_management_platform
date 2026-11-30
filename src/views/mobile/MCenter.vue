@@ -84,8 +84,8 @@ onMounted(load)
       v-model:active="tab"
       shrink
       :line-width="20"
-      color="#0f8a6d"
-      title-active-color="#132420"
+      color="#4f7cff"
+      title-active-color="#1f2733"
       class="center__tabs"
     >
       <van-tab name="enrolls" title="我的报名" />
@@ -147,8 +147,8 @@ onMounted(load)
   color: #fff;
   border-radius: 0 0 22px 22px;
   background:
-    radial-gradient(120% 100% at 108% -10%, rgba(226, 160, 60, 0.34), transparent 55%),
-    linear-gradient(150deg, #0b4a3b 0%, #0f7a61 70%, #119b7b 100%);
+    radial-gradient(120% 100% at 108% -10%, rgba(138, 107, 255, 0.3), transparent 55%),
+    linear-gradient(150deg, #2a3f80 0%, #4f7cff 62%, #8a6bff 100%);
 }
 
 .profile__avatar {

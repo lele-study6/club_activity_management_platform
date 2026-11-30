@@ -2,7 +2,7 @@
  * 认证相关接口：注册 / 登录 / 当前用户
  * 页面开发 A 对接。当前为本地 mock 实现，接口组就绪后替换为 request 调用即可。
  */
-import { findUser, findByAccountPhone, readRegistered, updatePassword, removeUser, writeRegistered, MOCK_USERS } from '@/mock/demoData'
+import { findUser, findByPhone, findByAccountPhone, readRegistered, updatePassword, removeUser, writeRegistered, MOCK_USERS } from '@/mock/demoData'
 import { ROLES } from '@/utils/constants'
 
 const SMS_KEY = 'campus_sms_code'
@@ -25,10 +25,12 @@ function readSms() {
   }
 }
 
-/** 注册：账号唯一校验，按所选身份写入本地注册表 */
+/** 注册：学号/工号与手机号双重查重，按所选身份写入本地注册表 */
 export function register(payload) {
   const username = payload.username.trim()
+  const phone = (payload.phone || '').trim()
   if (findUser(username)) return rejectWith('该账号已存在，请直接登录')
+  if (findByPhone(phone)) return rejectWith('该手机号已被注册，请更换手机号或直接登录')
   const role = ROLES[payload.role] ? payload.role : 'student'
   const avatarMap = { student: '🧑‍🎓', club: '🎯', admin: '🛡️' }
   const list = readRegistered()

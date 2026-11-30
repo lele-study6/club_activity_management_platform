@@ -15,7 +15,7 @@
         </div>
         <div class="hero-actions">
           <el-button round class="hero-btn-white" @click="goCenter">个人中心</el-button>
-          <el-button round plain class="hero-btn-ghost" @click="soon">浏览活动</el-button>
+          <el-button round plain class="hero-btn-ghost" @click="goActivities">浏览活动</el-button>
         </div>
       </div>
       <div class="hero-deco">🎉</div>
@@ -51,11 +51,12 @@
       </el-col>
       <el-col :xs="24" :md="8">
         <el-card class="notice-card">
-          <div class="card-head">
+          <div class="card-head notice-head">
             <span class="card-title">📢 最新公告</span>
+            <span class="more" @click="router.push('/notices')">全部公告 ›</span>
           </div>
           <ul class="notice-list">
-            <li v-for="n in notices" :key="n.id" class="notice-item">
+            <li v-for="n in notices.slice(0, 5)" :key="n.id" class="notice-item" @click="openNotice(n)">
               <span class="notice-title" :title="n.title">{{ n.title }}</span>
               <span class="notice-date">{{ n.date }}</span>
             </li>
@@ -82,7 +83,7 @@
       <el-col :xs="24" :md="17">
         <div class="section-head">
           <span class="section-title">推荐活动</span>
-          <span class="more" @click="soon">查看全部 ›</span>
+          <span class="more" @click="goActivities">查看全部 ›</span>
         </div>
         <div class="act-grid">
           <el-card v-for="act in recommend" :key="act.activityId" class="act-card" shadow="hover">
@@ -131,17 +132,24 @@
         </el-card>
       </el-col>
     </el-row>
+
+    <el-dialog v-model="noticeVisible" :title="currentNotice?.title || '公告详情'" width="560px">
+      <div class="detail-meta">
+        发布单位：{{ currentNotice?.publisher }}　发布时间：{{ currentNotice?.date }}
+      </div>
+      <p class="detail-content">{{ currentNotice?.content }}</p>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import StatusTag from '@/components/common/StatusTag.vue'
 import { greetingByHour, formatDateTime } from '@/utils/format'
-import { BANNERS, RECOMMEND_ACTIVITIES, NOTICES, MY_ENROLLS, MY_CLUBS, MY_FAVORITES, MY_POINTS, ADMIN_OVERVIEW, isDemoAccount } from '@/mock/demoData'
+import { BANNERS, RECOMMEND_ACTIVITIES, readNotices, MY_ENROLLS, MY_CLUBS, MY_FAVORITES, MY_POINTS, ADMIN_OVERVIEW, isDemoAccount } from '@/mock/demoData'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -149,7 +157,14 @@ const user = computed(() => userStore.user)
 
 const banners = BANNERS
 const recommend = RECOMMEND_ACTIVITIES
-const notices = NOTICES
+const notices = ref(readNotices())
+const noticeVisible = ref(false)
+const currentNotice = ref(null)
+
+function openNotice(notice) {
+  currentNotice.value = notice
+  noticeVisible.value = true
+}
 
 const greeting = greetingByHour()
 const today = formatDateTime(new Date(), 'YYYY年MM月DD日')
@@ -183,12 +198,13 @@ const stats = computed(() => {
 })
 
 const QUICK_ACTIONS = [
-  { key: 'activities', label: '活动列表', icon: '📚', roles: ['student'], path: '' },
-  { key: 'detail', label: '活动详情', icon: '🔍', roles: ['student'], path: '' },
+  { key: 'activities', label: '活动列表', icon: '📚', roles: ['student'], path: '/activities' },
+  { key: 'student', label: '学生活动', icon: '🎪', roles: ['student'], path: '/student/activities' },
   { key: 'enrolls', label: '我的报名', icon: '📋', roles: ['student'], path: '/center/enrolls' },
   { key: 'clubs', label: '我的社团', icon: '🏠', roles: ['student'], path: '/center/clubs' },
-  { key: 'publish', label: '发布活动', icon: '➕', roles: ['club'], path: '' },
+  { key: 'publish', label: '发布活动', icon: '➕', roles: ['club'], path: '/publish' },
   { key: 'roster', label: '报名名单', icon: '👥', roles: ['club'], path: '' },
+  { key: 'notice', label: '公告管理', icon: '📢', roles: ['club', 'admin'], path: '/notices' },
   { key: 'audit', label: '活动审核', icon: '✅', roles: ['admin'], path: '' },
   { key: 'overview', label: '平台概览', icon: '📊', roles: ['admin'], path: '/center/clubs' }
 ]
@@ -197,8 +213,8 @@ const visibleActions = computed(() => QUICK_ACTIONS.filter((a) => a.roles.includ
 const categoryBars = [
   { name: '户外运动', value: 38, color: '#4f7cff' },
   { name: '文艺音乐', value: 26, color: '#8a6bff' },
-  { name: '学术科技', value: 20, color: '#38b2ac' },
-  { name: '公益志愿', value: 16, color: '#f6a609' }
+  { name: '学术科技', value: 20, color: '#6a5cff' },
+  { name: '公益志愿', value: 16, color: '#a48dff' }
 ]
 
 function onAction(action) {
@@ -215,8 +231,11 @@ function onEnroll(act) {
 function goCenter() {
   router.push('/center/profile')
 }
+function goActivities() {
+  router.push(userStore.isStudent ? '/student/activities' : '/activities')
+}
 function soon() {
-  ElMessage.info('活动列表模块由小组成员开发中')
+  ElMessage.info('该模块由小组成员开发中')
 }
 </script>
 
@@ -397,9 +416,28 @@ function soon() {
 .card-head {
   margin-bottom: 14px;
 }
+.notice-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
 .card-title {
   font-size: 16px;
   font-weight: 700;
+}
+.detail-meta {
+  font-size: 12px;
+  color: var(--text-sub);
+  margin-bottom: 12px;
+}
+.detail-content {
+  font-size: 14px;
+  line-height: 1.9;
+  white-space: pre-wrap;
+  color: var(--text);
+}
+.notice-item {
+  cursor: pointer;
 }
 .notice-list {
   list-style: none;

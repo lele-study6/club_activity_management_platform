@@ -20,19 +20,19 @@
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="账号" prop="username">
-              <el-input v-model="form.username" placeholder="6-12 位数字账号" clearable size="large" maxlength="12" />
+              <el-input ref="usernameRef" v-model="form.username" placeholder="6-12 位数字账号" clearable size="large" maxlength="12" @keyup.enter="handleEnter('username')" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="注册手机号" prop="phone">
-              <el-input v-model="form.phone" placeholder="11 位手机号" clearable size="large" maxlength="11" />
+              <el-input ref="phoneRef" v-model="form.phone" placeholder="11 位手机号" clearable size="large" maxlength="11" @keyup.enter="handleEnter('phone')" />
             </el-form-item>
           </el-col>
 
           <el-col :span="24">
             <el-form-item label="短信验证码" prop="code">
               <div class="code-row">
-                <el-input v-model="form.code" placeholder="6 位验证码" clearable size="large" maxlength="6" />
+                <el-input ref="codeRef" v-model="form.code" placeholder="6 位验证码" clearable size="large" maxlength="6" @keyup.enter="handleEnter('code')" />
                 <el-button
                   size="large"
                   round
@@ -51,24 +51,28 @@
           <el-col :span="12">
             <el-form-item label="新密码" prop="password">
               <el-input
+                ref="passwordRef"
                 v-model="form.password"
                 type="password"
                 placeholder="大小写字母+数字+特殊字符"
                 clearable
                 show-password
                 size="large"
+                @keyup.enter="handleEnter('password')"
               />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="确认新密码" prop="confirm">
               <el-input
+                ref="confirmRef"
                 v-model="form.confirm"
                 type="password"
                 placeholder="请再次输入新密码"
                 clearable
                 show-password
                 size="large"
+                @keyup.enter="handleEnter('confirm')"
               />
             </el-form-item>
           </el-col>
@@ -96,11 +100,17 @@ import { reactive, ref, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { authApi } from '@/api/modules/auth'
+import { useFormKeys } from '@/composables/useFormKeys'
 import { PASSWORD_RULE, PHONE_RULE } from '@/utils/constants'
 
 const router = useRouter()
 
 const formRef = ref()
+const usernameRef = ref()
+const phoneRef = ref()
+const codeRef = ref()
+const passwordRef = ref()
+const confirmRef = ref()
 const loading = ref(false)
 const sending = ref(false)
 const countdown = ref(0)
@@ -164,6 +174,22 @@ async function sendCode() {
     sending.value = false
   }
 }
+
+function onEscape() {
+  Object.assign(form, { username: '', phone: '', code: '', password: '', confirm: '' })
+  formRef.value?.clearValidate()
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+}
+
+const { handleEnter } = useFormKeys({
+  refMap: {
+    username: usernameRef, phone: phoneRef, code: codeRef,
+    password: passwordRef, confirm: confirmRef,
+  },
+  order: ['username', 'phone', 'code', 'password', 'confirm'],
+  onSubmit,
+  onEscape,
+})
 
 async function onSubmit() {
   try {

@@ -61,7 +61,7 @@ onMounted(load)
 .club-item { border-radius: 10px; }
 .club-head { display: flex; align-items: center; gap: 12px; }
 .club-avatar {
-  background: linear-gradient(145deg, #0b4a3b, #13987a);
+  background: linear-gradient(145deg, #4f7cff, #8a6bff);
   font-weight: 600;
 }
 .club-info h4 { margin: 0 0 6px; font-size: 15px; }

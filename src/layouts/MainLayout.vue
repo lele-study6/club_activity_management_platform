@@ -27,9 +27,13 @@ const menus = computed(() => {
     { path: '/dashboard', label: '首页概览', icon: 'Odometer' },
     { path: '/activities', label: '活动列表', icon: 'Grid' },
   ]
+  if (user.isStudent) {
+    items.push({ path: '/student/activities', label: '学生活动', icon: 'Flag' })
+  }
   if (user.canPublish) {
     items.push({ path: '/publish', label: '发布活动', icon: 'Plus' })
   }
+  items.push({ path: '/notices', label: user.canPublish ? '公告管理' : '公告中心', icon: 'Bell' })
   items.push({ path: '/center', label: '个人中心', icon: 'User' })
   if (user.isAdmin) {
     items.push({ path: '/admin/audit', label: '活动审核', icon: 'CircleCheck' })

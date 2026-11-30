@@ -30,6 +30,7 @@ function createSeed() {
     activities: [
       {
         id: 1, clubId: 1, title: '前端技术分享会：Vue3 生态实战',
+        publisher: 'club', college: '计算机学院',
         date: addDays(3), startTime: '19:00', endTime: '21:00',
         place: '图书馆报告厅', capacity: 100, status: 'signup',
         description: '邀请到资深前端工程师分享 Vue3 + Vite 工程化实践，现场有答疑与抽奖环节，欢迎各年级同学参加。',
@@ -37,6 +38,7 @@ function createSeed() {
       },
       {
         id: 2, clubId: 1, title: '算法训练营（第 3 期）',
+        publisher: 'club', college: '计算机学院',
         date: addDays(0), startTime: '14:00', endTime: '17:00',
         place: '实验楼 A301', capacity: 30, status: 'ongoing',
         description: '面向程序设计竞赛的集中训练，包含动态规划、图论两大专题。',
@@ -44,6 +46,7 @@ function createSeed() {
       },
       {
         id: 3, clubId: 2, title: '春季篮球联赛（决赛）',
+        publisher: 'club-basketball', college: '体育学院',
         date: addDays(-5), startTime: '16:00', endTime: '18:00',
         place: '东区篮球场', capacity: 60, status: 'ended',
         description: '计算机协会 vs 篮球社，决赛巅峰对决，欢迎围观加油。',
@@ -51,6 +54,7 @@ function createSeed() {
       },
       {
         id: 4, clubId: 2, title: '周末篮球友谊赛',
+        publisher: 'club-basketball', college: '体育学院',
         date: addDays(7), startTime: '09:00', endTime: '11:00',
         place: '西区篮球场', capacity: 20, status: 'signup',
         description: '轻松友好的周末约球，零基础也欢迎。',
@@ -58,6 +62,7 @@ function createSeed() {
       },
       {
         id: 5, clubId: 1, title: '校园黑客马拉松',
+        publisher: 'club', college: '计算机学院',
         date: addDays(10), startTime: '08:30', endTime: '20:00',
         place: '大学生创客空间', capacity: 50, status: 'pending',
         description: '24 小时极限开发，主题：让校园生活更智能。',
@@ -65,6 +70,7 @@ function createSeed() {
       },
       {
         id: 6, clubId: 3, title: '敬老院志愿服务日',
+        publisher: 'club-volunteer', college: '医学院',
         date: addDays(5), startTime: '08:00', endTime: '12:00',
         place: '阳光敬老院', capacity: 25, status: 'pending',
         description: '陪伴老人聊天、表演节目，提供志愿服务时长证明。',
@@ -84,7 +90,16 @@ function createSeed() {
 function load() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) return JSON.parse(raw)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      const collegeByClub = { 1: '计算机学院', 2: '体育学院', 3: '医学院' }
+      parsed.activities?.forEach((a) => {
+        if (!a.publisher) a.publisher = a.clubId === 1 ? 'club' : `club-${a.clubId}`
+        if (!a.college) a.college = collegeByClub[a.clubId] || ''
+        if (!a.poster) a.poster = '/default-poster.svg'
+      })
+      return parsed
+    }
   } catch (e) {
     /* ignore */
   }

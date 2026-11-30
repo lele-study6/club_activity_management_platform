@@ -20,63 +20,67 @@
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="身份" prop="role">
-              <el-select v-model="form.role" class="full-width" size="large">
+              <el-select ref="roleRef" v-model="form.role" class="full-width" size="large" @keyup.enter="handleEnter('role')">
                 <el-option v-for="r in roleOptions" :key="r.value" :label="r.label" :value="r.value" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="姓名" prop="name">
-              <el-input v-model="form.name" placeholder="请输入真实姓名" clearable size="large" />
+              <el-input ref="nameRef" v-model="form.name" placeholder="请输入真实姓名" clearable size="large" @keyup.enter="handleEnter('name')" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item :label="accountLabel" prop="username">
-              <el-input v-model="form.username" :placeholder="`6-12 位数字${accountLabel}`" clearable size="large" maxlength="12" />
+              <el-input ref="usernameRef" v-model="form.username" :placeholder="`6-12 位数字${accountLabel}`" clearable size="large" maxlength="12" @keyup.enter="handleEnter('username')" />
             </el-form-item>
           </el-col>
 
           <el-col :span="12">
             <el-form-item label="密码" prop="password">
               <el-input
+                ref="passwordRef"
                 v-model="form.password"
                 type="password"
                 placeholder="大小写字母+数字+特殊字符"
                 clearable
                 show-password
                 size="large"
+                @keyup.enter="handleEnter('password')"
               />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="确认密码" prop="confirm">
               <el-input
+                ref="confirmRef"
                 v-model="form.confirm"
                 type="password"
                 placeholder="请再次输入密码"
                 clearable
                 show-password
                 size="large"
+                @keyup.enter="handleEnter('confirm')"
               />
             </el-form-item>
           </el-col>
 
           <el-col :span="12">
             <el-form-item label="所属学院" prop="college">
-              <el-select v-model="form.college" placeholder="请选择学院" filterable size="large" class="full-width">
+              <el-select ref="collegeRef" v-model="form.college" placeholder="请选择学院" filterable size="large" class="full-width" @keyup.enter="handleEnter('college')">
                 <el-option v-for="c in colleges" :key="c" :label="c" :value="c" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="手机号" prop="phone">
-              <el-input v-model="form.phone" placeholder="11 位手机号" clearable size="large" maxlength="11" />
+              <el-input ref="phoneRef" v-model="form.phone" placeholder="11 位手机号" clearable size="large" maxlength="11" @keyup.enter="handleEnter('phone')" />
             </el-form-item>
           </el-col>
 
           <el-col :span="24">
             <el-form-item label="邮箱（选填）" prop="email">
-              <el-input v-model="form.email" placeholder="example@mail.com" clearable size="large" />
+              <el-input ref="emailRef" v-model="form.email" placeholder="example@mail.com" clearable size="large" @keyup.enter="handleEnter('email')" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -103,12 +107,22 @@ import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
+import { useFormKeys } from '@/composables/useFormKeys'
+import { findUser, findByPhone } from '@/mock/demoData'
 import { COLLEGES, PASSWORD_RULE, PHONE_RULE, USERNAME_RULE, ROLES, ACCOUNT_LABEL } from '@/utils/constants'
 
 const router = useRouter()
 const userStore = useUserStore()
 
 const formRef = ref()
+const roleRef = ref()
+const nameRef = ref()
+const usernameRef = ref()
+const passwordRef = ref()
+const confirmRef = ref()
+const collegeRef = ref()
+const phoneRef = ref()
+const emailRef = ref()
 const loading = ref(false)
 const colleges = COLLEGES
 const roleOptions = Object.values(ROLES)
@@ -134,7 +148,14 @@ const rules = {
   ],
   username: [
     { required: true, message: '请输入账号', trigger: 'blur' },
-    { pattern: USERNAME_RULE.pattern, message: USERNAME_RULE.message, trigger: 'blur' }
+    { pattern: USERNAME_RULE.pattern, message: USERNAME_RULE.message, trigger: 'blur' },
+    {
+      validator: (_rule, value, callback) => {
+        if (findUser(value)) callback(new Error('该学号/工号已注册，请直接登录'))
+        else callback()
+      },
+      trigger: 'blur'
+    }
   ],
   password: [
     { required: true, message: '请设置密码', trigger: 'blur' },
@@ -150,12 +171,44 @@ const rules = {
   college: [{ required: true, message: '请选择所属学院', trigger: 'change' }],
   phone: [
     { required: true, message: '请输入手机号', trigger: 'blur' },
-    { pattern: PHONE_RULE.pattern, message: PHONE_RULE.message, trigger: 'blur' }
+    { pattern: PHONE_RULE.pattern, message: PHONE_RULE.message, trigger: 'blur' },
+    {
+      validator: (_rule, value, callback) => {
+        if (findByPhone(value)) callback(new Error('该手机号已被注册，请更换手机号'))
+        else callback()
+      },
+      trigger: 'blur'
+    }
   ],
   email: [
     { pattern: /^$|^[\w.-]+@[\w.-]+\.\w+$/, message: '邮箱格式不正确', trigger: 'blur' }
   ]
 }
+
+function onEscape() {
+  Object.assign(form, {
+    role: 'student',
+    name: '',
+    username: '',
+    password: '',
+    confirm: '',
+    college: '',
+    phone: '',
+    email: ''
+  })
+  formRef.value?.clearValidate()
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+}
+
+const { handleEnter } = useFormKeys({
+  refMap: {
+    role: roleRef, name: nameRef, username: usernameRef, password: passwordRef,
+    confirm: confirmRef, college: collegeRef, phone: phoneRef, email: emailRef,
+  },
+  order: ['role', 'name', 'username', 'password', 'confirm', 'college', 'phone', 'email'],
+  onSubmit,
+  onEscape,
+})
 
 async function onSubmit() {
   try {

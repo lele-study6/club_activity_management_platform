@@ -93,7 +93,7 @@ const records = computed(() => (isDemo.value ? MY_POINTS.records : []))
 }
 
 .point-change {
-  color: #38b2ac;
+  color: var(--primary);
   font-weight: 700;
 }
 </style>

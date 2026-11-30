@@ -12,7 +12,9 @@ defineEmits(['open'])
 
 <template>
   <article class="act-card" @click="$emit('open', activity)">
+    <img v-if="activity.poster" :src="activity.poster" :alt="activity.title" class="act-card__poster" />
     <PosterPlaceholder
+      v-else
       variant="thumb"
       :title="activity.title"
       :club-name="activity.club?.name || '校园社团'"
@@ -60,6 +62,7 @@ defineEmits(['open'])
   cursor: pointer;
   transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
+.act-card__poster { width: 92px; height: 92px; border-radius: 12px; object-fit: cover; flex: none; }
 .act-card:active { transform: scale(0.985); }
 .act-card:hover { border-color: #cfe0d8; box-shadow: var(--shadow-md); }
 .act-card__main { flex: 1; min-width: 0; }

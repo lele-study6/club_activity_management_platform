@@ -8,18 +8,18 @@ const props = defineProps({
   variant: { type: String, default: 'hero' }, // hero | thumb
 })
 
-/** 由活动 id 派生稳定色相（146~175 的青绿区间，保证任何 id 都落在绿系，不会跑出蓝/紫） */
+/** 由活动 id 派生稳定色相（214~260 的蓝紫区间，与登录页渐变同一色系） */
 const hue = computed(() => {
   const str = String(props.seed)
   let hash = 0
   for (let i = 0; i < str.length; i += 1) hash = (hash * 33 + str.charCodeAt(i)) % 360
-  return 146 + (hash % 30)
+  return 214 + (hash % 46)
 })
 
 const style = computed(() => ({
-  '--ph-1': `hsl(${hue.value} 42% 20%)`,
-  '--ph-2': `hsl(${hue.value} 46% 32%)`,
-  '--ph-3': `hsl(${hue.value + 14} 40% 46%)`,
+  '--ph-1': `hsl(${hue.value} 58% 22%)`,
+  '--ph-2': `hsl(${hue.value} 64% 36%)`,
+  '--ph-3': `hsl(${hue.value + 12} 70% 54%)`,
 }))
 
 const mark = computed(() => (props.clubName || props.title || '社团').slice(0, 2))
@@ -34,7 +34,7 @@ const mark = computed(() => (props.clubName || props.title || '社团').slice(0,
       <p class="poster__kicker">CAMPUS CLUB EVENT</p>
       <h2 class="poster__title">{{ title }}</h2>
       <p class="poster__club">{{ clubName }}</p>
-      <p class="poster__note">海报占位图 · 接入后端后可替换为真实海报</p>
+      <p class="poster__note">默认活动海报 · 社团活动欢迎你</p>
     </div>
 
     <div v-else class="poster__thumb">

@@ -96,3 +96,6 @@ export const ACCOUNT_LABEL = {
   club: '学号',
   admin: '工号',
 }
+
+// 未上传海报时使用的默认海报图
+export const DEFAULT_POSTER = '/default-poster.svg'

@@ -1,4 +1,5 @@
 import { db } from './db'
+import { DEFAULT_POSTER } from '@/utils/constants'
 
 /* ---------------- 工具 ---------------- */
 const ok = (data) => ({ code: 0, data, message: 'ok' })
@@ -100,8 +101,19 @@ function listActivities(query, user) {
         a.clubName.toLowerCase().includes(k)
     )
   }
-  if (query.mine === 'true' && user.role === 'club') {
-    list = list.filter((a) => a.clubId === user.clubId)
+  if (query.college) {
+    // 本学院活动 + 校级公共活动
+    list = list.filter((a) => !a.college || a.college === query.college)
+  }
+  if (query.publisher) {
+    list = list.filter((a) => a.publisher === query.publisher)
+  }
+  if (query.mine === 'true') {
+    list = list.filter((a) =>
+      query.publisher
+        ? a.publisher === query.publisher
+        : user.role === 'club' && a.clubId === user.clubId
+    )
   }
 
   list.sort((a, b) => (a.date === b.date ? b.id - a.id : a.date > b.date ? -1 : 1))
@@ -137,6 +149,10 @@ function createActivity(body, user) {
     capacity: Number(body.capacity),
     status: 'pending', // 统一进入待审核
     description: body.description || '',
+    poster: body.poster || DEFAULT_POSTER,
+    publisher: body.publisher || user.username,
+    publisherName: body.publisherName || user.name,
+    college: body.college || '',
     createTime: nowStr(),
   }
   db.data.activities.unshift(act)

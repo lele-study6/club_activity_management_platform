@@ -2,13 +2,13 @@
 // Element Plus 主题覆盖（移动端 + UI 负责）
 //
 // 项目用的是 element-plus/dist/index.css（预编译版），所以不去改 theme-chalk 源码，
-// 而是走 EP 2.x 官方的 CSS 变量入口把主色/圆角/文字色对齐到本项目的绿系令牌。
+// 而是走 EP 2.x 官方的 CSS 变量入口把主色/圆角/文字色对齐到本项目的蓝紫系令牌。
 // 配色只有一份来源：styles/variables.scss。
 // ============================================================
 @use './variables.scss' as *;
 
 :root {
-  /* 主色：默认的 EP 蓝 #409eff → 本项目绿 #0f8a6d */
+  /* 主色：默认的 EP 蓝 #409eff → 与登录页一致的品牌蓝 #4f7cff */
   --el-color-primary: #{$brand};
   --el-color-primary-light-3: #{mix(#ffffff, $brand, 30%)};
   --el-color-primary-light-5: #{mix(#ffffff, $brand, 50%)};
@@ -50,7 +50,7 @@
   box-shadow: var(--shadow-sm);
 }
 
-/* 表格：表头用浅绿底，和移动端列表的分组头一致 */
+/* 表格：表头用浅蓝底，和登录页渐变同一色系 */
 .el-table th.el-table__cell {
   background: var(--brand-soft);
   color: var(--ink);

@@ -151,7 +151,9 @@ onMounted(load)
 
     <template v-else>
       <div class="detail__hero">
+        <img v-if="activity.poster" :src="activity.poster" :alt="activity.title" class="detail__poster-img" />
         <PosterPlaceholder
+          v-else
           :title="activity.title"
           :club-name="activity.club?.name || '校园社团'"
           :seed="activity.id"
@@ -200,8 +202,8 @@ onMounted(load)
             :percentage="percentage"
             stroke-width="6"
             :show-pivot="false"
-            color="#0f8a6d"
-            track-color="#e8f0eb"
+            color="#4f7cff"
+            track-color="#eef1f8"
           />
           <p class="detail__seats-note">{{ seatsNote }}</p>
         </div>
@@ -294,6 +296,12 @@ onMounted(load)
 .detail__hero {
   position: relative;
 }
+.detail__poster-img {
+  display: block;
+  width: 100%;
+  height: 208px;
+  object-fit: cover;
+}
 
 .detail__status {
   position: absolute;
@@ -336,7 +344,7 @@ onMounted(load)
   font-size: 12px;
   font-weight: 700;
   color: #fff;
-  background: linear-gradient(140deg, #0f8a6d, #073f33);
+  background: linear-gradient(140deg, #4f7cff, #6a5cff);
 }
 
 .detail__club-info {

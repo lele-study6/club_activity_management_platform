@@ -102,8 +102,8 @@ onMounted(async () => {
         v-model:active="tab"
         shrink
         :line-width="20"
-        color="#0f8a6d"
-        title-active-color="#132420"
+        color="#4f7cff"
+        title-active-color="#1f2733"
         @change="reload"
       >
         <van-tab v-for="item in tabs" :key="item.name" :name="item.name" :title="item.title" />
@@ -136,8 +136,8 @@ onMounted(async () => {
   color: #fff;
   border-radius: 0 0 22px 22px;
   background:
-    radial-gradient(120% 100% at 108% -10%, rgba(226, 160, 60, 0.34), transparent 55%),
-    linear-gradient(150deg, #0b4a3b 0%, #0f7a61 70%, #119b7b 100%);
+    radial-gradient(120% 100% at 108% -10%, rgba(138, 107, 255, 0.3), transparent 55%),
+    linear-gradient(150deg, #2a3f80 0%, #4f7cff 62%, #8a6bff 100%);
 }
 .hero__kicker { font-size: 9px; letter-spacing: 0.22em; opacity: 0.62; margin-bottom: 8px; }
 .hero__title { font-size: 23px; font-weight: 700; line-height: 1.32; letter-spacing: -0.01em; margin-bottom: 16px; }

@@ -26,6 +26,13 @@ const routes = [
         component: () => import('@/views/Activities.vue'),
         meta: { title: '活动列表' },
       },
+      // 学生活动板块：新注册 / 内置学生账号均可查看社团活动
+      {
+        path: 'student/activities',
+        name: 'StudentActivities',
+        component: () => import('@/views/pc/StudentActivities.vue'),
+        meta: { title: '学生活动', roles: ['student'] },
+      },
       {
         path: 'activity/:id',
         name: 'ActivityDetail',
@@ -44,6 +51,13 @@ const routes = [
         name: 'Dashboard',
         component: () => import('@/views/pc/Dashboard.vue'),
         meta: { title: '首页概览' },
+      },
+      // 公告中心：管理员编辑发布，所有登录用户可查看
+      {
+        path: 'notices',
+        name: 'Notices',
+        component: () => import('@/views/pc/Notices.vue'),
+        meta: { title: '公告中心' },
       },
       // 页面开发 A：个人中心嵌套路由（profile / enrolls / clubs / favorites / points）
       ...centerRoutes,

@@ -30,23 +30,32 @@
           @submit.prevent="onSubmit"
         >
           <el-form-item label="身份" prop="role">
-            <el-select v-model="form.role" size="large" class="full-width">
+            <el-select
+              ref="roleRef"
+              v-model="form.role"
+              size="large"
+              class="full-width"
+              @keyup.enter="handleEnter('role')"
+            >
               <el-option v-for="r in roleOptions" :key="r.value" :label="r.label" :value="r.value" />
             </el-select>
           </el-form-item>
 
           <el-form-item :label="accountLabel" prop="username">
             <el-input
+              ref="usernameRef"
               v-model="form.username"
               :placeholder="`请输入${accountLabel}`"
               clearable
               size="large"
               :prefix-icon="User"
+              @keyup.enter="handleEnter('username')"
             />
           </el-form-item>
 
           <el-form-item label="密码" prop="password">
             <el-input
+              ref="passwordRef"
               v-model="form.password"
               type="password"
               placeholder="请输入密码"
@@ -54,6 +63,7 @@
               show-password
               size="large"
               :prefix-icon="Lock"
+              @keyup.enter="handleEnter('password')"
             />
           </el-form-item>
 
@@ -88,6 +98,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { User, Lock } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
+import { useFormKeys } from '@/composables/useFormKeys'
 import { ROLE_HOME, ROLES, ACCOUNT_LABEL } from '@/utils/constants'
 
 const route = useRoute()
@@ -95,6 +106,9 @@ const router = useRouter()
 const userStore = useUserStore()
 
 const formRef = ref()
+const roleRef = ref()
+const usernameRef = ref()
+const passwordRef = ref()
 const loading = ref(false)
 const remember = ref(false)
 const roleOptions = Object.values(ROLES)
@@ -108,10 +122,30 @@ const rules = {
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
 }
 
+function onEscape() {
+  form.username = ''
+  form.password = ''
+  formRef.value?.clearValidate()
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+}
+
+const { handleEnter } = useFormKeys({
+  refMap: { role: roleRef, username: usernameRef, password: passwordRef },
+  order: ['role', 'username', 'password'],
+  onSubmit,
+  onEscape,
+})
+
 onMounted(() => {
   if (typeof route.query.username === 'string' && route.query.username) {
     form.username = route.query.username
     ElMessage.success(route.query.from === 'forgot' ? '密码重置成功，请使用新密码登录' : '注册成功，请登录')
+  } else {
+    const remembered = localStorage.getItem('campus_remember_username')
+    if (remembered) {
+      remember.value = true
+      form.username = remembered
+    }
   }
 })
 
@@ -124,6 +158,8 @@ async function onSubmit() {
   loading.value = true
   try {
     await userStore.login(form.username, form.password, form.role)
+    if (remember.value) localStorage.setItem('campus_remember_username', form.username.trim())
+    else localStorage.removeItem('campus_remember_username')
     ElMessage.success('登录成功，欢迎回来')
     const redirect = route.query.redirect
     const fallback = ROLE_HOME[userStore.role] || '/dashboard'

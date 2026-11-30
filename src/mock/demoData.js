@@ -92,6 +92,14 @@ export function updateRegistered(username, patch) {
   return true
 }
 
+/** 按手机号查重（注册校验用，内置账号与注册账号都算已占用） */
+export function findByPhone(phone) {
+  const mobile = (phone || '').trim()
+  if (!mobile) return null
+  const all = [...MOCK_USERS, ...readRegistered()]
+  return all.find((u) => (u.phone || '') === mobile) || null
+}
+
 /** 按账号 + 手机号匹配用户（找回密码校验用） */
 export function findByAccountPhone(username, phone) {
   const name = (username || '').trim()
@@ -210,14 +218,14 @@ export const BANNERS = [
     title: '周末骑行团建',
     desc: '用车轮丈量校园，邂逅秋日风光',
     emoji: '🚴',
-    bg: 'linear-gradient(135deg, #38b2ac 0%, #4f7cff 100%)'
+    bg: 'linear-gradient(135deg, #4f7cff 0%, #8a6bff 100%)'
   },
   {
     id: 'b3',
     title: '新生摄影大赛',
     desc: '定格属于你的校园瞬间，赢取社团周边',
     emoji: '📷',
-    bg: 'linear-gradient(135deg, #f6a609 0%, #ee6a50 100%)'
+    bg: 'linear-gradient(135deg, #6a5cff 0%, #b06bff 100%)'
   }
 ]
 
@@ -269,13 +277,94 @@ export const RECOMMEND_ACTIVITIES = [
   }
 ]
 
-// 首页公告
-export const NOTICES = [
-  { id: 'n1', title: '关于开展 2026 秋季学期社团活动立项申报的通知', date: '2026-11-10' },
-  { id: 'n2', title: '本周六环湖骑行活动集合地点变更至东门旗杆下', date: '2026-11-08' },
-  { id: 'n3', title: '社团招新补录通道开放，截止 11 月 30 日', date: '2026-11-05' },
-  { id: 'n4', title: '年度优秀社团评选开始提名，欢迎各社团申报', date: '2026-11-01' }
+// 公告：社团管理员可编辑发布，持久化到 localStorage
+const NOTICE_KEY = 'campus_notices'
+
+const DEFAULT_NOTICES = [
+  {
+    id: 'n1',
+    title: '关于开展 2026 秋季学期社团活动立项申报的通知',
+    date: '2026-11-10',
+    publisher: '校团委',
+    content: '各社团请于 11 月 20 日前提交秋季学期活动立项申报表，经指导老师签字后发送至社团联合会邮箱。立项通过的活动可获得场地与经费支持。'
+  },
+  {
+    id: 'n2',
+    title: '本周六环湖骑行活动集合地点变更至东门旗杆下',
+    date: '2026-11-08',
+    publisher: '骑行爱好者协会',
+    content: '因东门停车场临时施工，原集合点调整至东门旗杆下，时间不变（周六 09:00）。请已报名的同学相互转告，准时到达。'
+  },
+  {
+    id: 'n3',
+    title: '社团招新补录通道开放，截止 11 月 30 日',
+    date: '2026-11-05',
+    publisher: '社团联合会',
+    content: '本学期社团招新补录通道现已开放，有意向的同学可通过个人中心 - 我的社团查看并申请加入，补录截止时间为 11 月 30 日 24:00。'
+  },
+  {
+    id: 'n4',
+    title: '年度优秀社团评选开始提名，欢迎各社团申报',
+    date: '2026-11-01',
+    publisher: '校团委',
+    content: '年度优秀社团评选提名阶段启动，请各社团整理好年度活动成果后提交申报材料，评选结果将在社团文化节闭幕式上公布。'
+  }
 ]
+
+export const NOTICES = DEFAULT_NOTICES
+
+export function readNotices() {
+  try {
+    const raw = localStorage.getItem(NOTICE_KEY)
+    if (raw) {
+      const list = JSON.parse(raw)
+      if (Array.isArray(list)) return list
+    }
+  } catch {
+    /* 读取失败时回落到默认公告 */
+  }
+  writeNotices(DEFAULT_NOTICES)
+  return [...DEFAULT_NOTICES]
+}
+
+export function writeNotices(list) {
+  try {
+    localStorage.setItem(NOTICE_KEY, JSON.stringify(list || []))
+  } catch (err) {
+    console.error('写入公告数据失败：', err)
+  }
+}
+
+export function addNotice({ title, content, publisher }) {
+  const list = readNotices()
+  const notice = {
+    id: 'n' + Date.now(),
+    title: (title || '').trim(),
+    content: (content || '').trim(),
+    publisher: publisher || '社团管理员',
+    date: new Date().toISOString().slice(0, 10),
+  }
+  list.unshift(notice)
+  writeNotices(list)
+  return notice
+}
+
+export function editNotice(id, patch) {
+  const list = readNotices()
+  const target = list.find((n) => n.id === id)
+  if (!target) throw new Error('公告不存在或已被删除')
+  Object.assign(target, patch)
+  writeNotices(list)
+  return target
+}
+
+export function removeNotice(id) {
+  const list = readNotices()
+  const next = list.filter((n) => n.id !== id)
+  if (next.length === list.length) throw new Error('公告不存在或已被删除')
+  writeNotices(next)
+  return true
+}
 
 // 我的收藏（页面开发 A · 个人中心）
 export const MY_FAVORITES = [

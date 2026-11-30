@@ -79,7 +79,7 @@ button {
 }
 
 ::selection {
-  background: rgba(15, 138, 109, 0.18);
+  background: rgba(79, 124, 255, 0.2);
 }
 
 /* ---------- 通用工具类 ---------- */
@@ -221,14 +221,14 @@ button {
   font-weight: 600;
   font-size: 12px;
   color: var(--ink-2);
-  background: #f8faf9;
+  background: #f7f9ff;
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
 }
 
 .dtable td {
   padding: 14px 16px;
-  border-bottom: 1px solid #f0f3f2;
+  border-bottom: 1px solid #eef1f8;
   vertical-align: middle;
 }
 
@@ -237,7 +237,7 @@ button {
 }
 
 .dtable tbody tr:hover {
-  background: #fafcfb;
+  background: #f9fbff;
 }
 
 .dtable .cell-title {
@@ -357,14 +357,14 @@ button {
 @media (min-width: 760px) {
   body {
     background:
-      radial-gradient(1200px 600px at 50% -10%, #e9f2ee 0%, transparent 70%),
-      #eef3f0;
+      radial-gradient(1200px 600px at 50% -10%, #e8edfb 0%, transparent 70%),
+      #f0f3fa;
   }
 
   .phone-shell {
     box-shadow:
-      0 0 0 1px rgba(19, 36, 32, 0.05),
-      0 26px 60px rgba(19, 36, 32, 0.12);
+      0 0 0 1px rgba(31, 42, 68, 0.05),
+      0 26px 60px rgba(31, 42, 68, 0.14);
   }
 }
 
