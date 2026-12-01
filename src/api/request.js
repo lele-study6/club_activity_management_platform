@@ -1,5 +1,4 @@
 import axios from 'axios'
-import { mockAdapter } from '@/mock'
 import { startLoading, endLoading } from './loading'
 import { notifyError } from './notify'
 
@@ -12,12 +11,11 @@ export class ApiError extends Error {
   }
 }
 
-const useMock = !import.meta.env.VITE_API_BASE
-
+// T5：所有请求发往 json-server（地址来自 .env），不再使用前端 mockAdapter。
+// mock 目录保留作为账号/演示数据备份，但不再拦截请求。
 const request = axios.create({
   baseURL: import.meta.env.VITE_API_BASE || '',
   timeout: 10000,
-  ...(useMock ? { adapter: mockAdapter } : {}),
 })
 
 request.interceptors.request.use(
@@ -34,6 +32,7 @@ request.interceptors.response.use(
   (response) => {
     endLoading()
     const payload = response.data
+    // 兼容历史 { code, data, message } 格式；json-server 返回纯数据，原样透传
     if (payload && typeof payload === 'object' && 'code' in payload) {
       if (payload.code !== 0) {
         const message = payload.message || '请求失败'
@@ -50,11 +49,15 @@ request.interceptors.response.use(
     const message =
       status === 401
         ? '登录已失效，请重新登录'
-        : error.code === 'ECONNABORTED'
-          ? '请求超时，请稍后重试'
-          : error.message === 'Network Error'
-            ? '网络异常，请检查网络连接'
-            : error.message || '网络异常'
+        : status === 404
+          ? '请求的数据不存在（请确认已启动 npm run server）'
+          : status >= 500
+            ? '服务暂时不可用，请稍后重试'
+            : error.code === 'ECONNABORTED'
+              ? '请求超时，请稍后重试'
+              : error.message === 'Network Error'
+                ? '网络异常，请检查 json-server 是否已启动（npm run server）'
+                : error.message || '网络异常'
     if (status === 401) localStorage.removeItem('token')
     notifyError(message)
     return Promise.reject(new ApiError(message, status || -1, error.response?.data))

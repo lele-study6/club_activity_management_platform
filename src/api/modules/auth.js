@@ -5,6 +5,7 @@
 import { findUser, findByPhone, findByAccountPhone, readRegistered, updatePassword, updateRegistered, removeUser, writeRegistered, MOCK_USERS } from '@/mock/demoData'
 import { db } from '@/mock/db'
 import { ROLES } from '@/utils/constants'
+import { loginApi } from '@/api'
 
 const SMS_KEY = 'campus_sms_code'
 
@@ -120,16 +121,9 @@ function bridgeMockUser(user) {
   }
 }
 
-/** 登录：身份、账号或密码不正确均拒绝进入主界面 */
+/** 登录：账号密码仍以 demoData.js 为准，数据读写改走 json-server 真接口 */
 export function login(username, password, role) {
-  const found = findUser(username)
-  if (!found) return rejectWith('账号不存在，请先注册或核对账号')
-  if (role && found.role !== role) return rejectWith('所选身份与该账号不匹配，请核对身份')
-  if (found.password !== password) return rejectWith('密码错误，请重新输入')
-  const account = ensureNumericId(found)
-  bridgeMockUser(account)
-  const { password: _pwd, ...profile } = account
-  return delay({ token: buildToken(account.id), user: profile })
+  return loginApi({ username: String(username || '').trim(), password, role })
 }
 
 /** 校验账号与手机号是否匹配（找回密码第一步） */
