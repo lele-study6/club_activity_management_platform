@@ -86,6 +86,27 @@
           </el-button>
         </el-form>
 
+        <!-- 演示账号：账号密码统一取自 mock/demoData.js 的 DEMO_ACCOUNTS，页面内不再硬编码 -->
+        <div v-if="demoAccounts.length" class="demo-box">
+          <div class="demo-head">
+            <span class="demo-label">演示账号</span>
+            <span class="demo-hint">点击任一身份可自动填入</span>
+          </div>
+          <div class="demo-list">
+            <button
+              v-for="a in demoAccounts"
+              :key="a.username"
+              type="button"
+              class="demo-item"
+              :class="{ active: form.username === a.username }"
+              @click="fillDemo(a)"
+            >
+              <span class="demo-role">{{ a.roleLabel }}</span>
+              <span class="demo-acc">{{ a.username }} / {{ a.password }}</span>
+            </button>
+          </div>
+        </div>
+
         <p class="tip">注册用户请使用学号和刚设置的密码登录</p>
       </div>
     </div>
@@ -100,10 +121,21 @@ import { User, Lock } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { useFormKeys } from '@/composables/useFormKeys'
 import { ROLE_HOME, ROLES, ACCOUNT_LABEL } from '@/utils/constants'
+import { DEMO_ACCOUNTS } from '@/mock/demoData'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+
+const demoAccounts = DEMO_ACCOUNTS
+
+/** 点击演示账号：身份、账号、密码一次性填入 */
+function fillDemo(account) {
+  form.role = account.role
+  form.username = account.username
+  form.password = account.password
+  formRef.value?.clearValidate()
+}
 
 const formRef = ref()
 const roleRef = ref()
@@ -300,15 +332,60 @@ async function onSubmit() {
   border: none;
 }
 
-.quick {
-  margin-top: 24px;
+.demo-box {
+  margin-top: 22px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #f6f8ff;
+  border: 1px solid #e6ecff;
+}
+.demo-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.demo-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.demo-hint {
+  font-size: 12px;
+  color: var(--text-sub);
+}
+.demo-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 8px;
+}
+.demo-item {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  background: #fff;
+  border: 1px solid #e2e9ff;
+  transition: all 0.2s ease;
 }
-.quick-label {
-  font-size: 13px;
+.demo-item:hover {
+  border-color: var(--primary);
+  box-shadow: 0 6px 16px rgba(79, 124, 255, 0.16);
+}
+.demo-item.active {
+  border-color: var(--primary);
+  background: #eef4ff;
+}
+.demo-role {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary);
+}
+.demo-acc {
+  font-size: 12px;
   color: var(--text-sub);
 }
 .tip {
