@@ -114,4 +114,4 @@ npm start        # node server.js，单端口同时提供前端与 /api
 
 ### 在线链接
 
-（部署成功后填进去）
+https://club-activity-platform-17920.app.workbuddy.host/?sharecode=WLLQNKZUIF
