@@ -1,21 +1,38 @@
 <script setup>
+import { computed } from 'vue'
 import PosterPlaceholder from '@/components/common/PosterPlaceholder.vue'
 import StatusTag from '@/components/common/StatusTag.vue'
-import { dayLabel, formatTime } from '@/utils/format'
+import { formatActivityTime } from '@/utils/format'
 
-defineProps({
+const props = defineProps({
   activity: { type: Object, required: true },
 })
 
 defineEmits(['open'])
+
+/** 兼容移动端适配层的 club/enrollCount 与接口扁平字段两种形状 */
+const clubName = computed(
+  () => props.activity.club?.name || props.activity.clubName || '校园社团'
+)
+
+const enrollCount = computed(
+  () => props.activity.enrollCount ?? props.activity.enrolledCount ?? 0
+)
+
+const timeText = computed(() => {
+  const a = props.activity
+  return formatActivityTime(a.date, a.startTime, a.endTime)
+})
 </script>
 
 <template>
   <article class="act-card" @click="$emit('open', activity)">
+    <img v-if="activity.poster" :src="activity.poster" :alt="activity.title" class="act-card__poster" />
     <PosterPlaceholder
+      v-else
       variant="thumb"
       :title="activity.title"
-      :club-name="activity.club?.name || '校园社团'"
+      :club-name="clubName"
       :seed="activity.id"
     />
 
@@ -24,7 +41,7 @@ defineEmits(['open'])
         <StatusTag :status="activity.status" />
         <span class="act-card__seats">
           <van-icon name="friends-o" />
-          {{ activity.enrollCount }}/{{ activity.capacity }}
+          {{ enrollCount }}/{{ activity.capacity }}
         </span>
       </div>
 
@@ -32,7 +49,7 @@ defineEmits(['open'])
 
       <p class="act-card__meta">
         <van-icon name="clock-o" />
-        <span>{{ dayLabel(activity.date) }} {{ formatTime(activity.date) }}</span>
+        <span>{{ timeText }}</span>
       </p>
       <p class="act-card__meta">
         <van-icon name="location-o" />
@@ -40,7 +57,7 @@ defineEmits(['open'])
       </p>
 
       <div class="act-card__foot">
-        <span class="act-card__club">{{ activity.club?.name }}</span>
+        <span class="act-card__club">{{ clubName }}</span>
         <span class="act-card__link">查看详情 ›</span>
       </div>
     </div>
@@ -62,6 +79,14 @@ defineEmits(['open'])
     transform 0.18s ease,
     box-shadow 0.18s ease,
     border-color 0.18s ease;
+}
+
+.act-card__poster {
+  width: 92px;
+  height: 92px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex: none;
 }
 
 .act-card:active {

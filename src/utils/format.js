@@ -63,6 +63,17 @@ export function formatRange(value, durationHours = 2) {
   return `${start.getMonth() + 1}月${start.getDate()}日 ${WEEK_LABEL[start.getDay()]} ${formatTime(start)} - ${formatTime(end)}`
 }
 
+/**
+ * 活动时间统一展示：接口把日期和时刻拆成 date + startTime / endTime，
+ * 优先拼「11月15日 周六 19:00-21:00」；没有 startTime 时退回按 date 解析。
+ * 与状态词表（enrolling / ongoing / finished）无关，只做时间格式化。
+ */
+export function formatActivityTime(value, startTime = '', endTime = '') {
+  const day = dayLabel(value)
+  if (startTime) return `${day} ${startTime}${endTime ? `-${endTime}` : ''}`
+  return `${day} ${formatTime(value)}`
+}
+
 /** 相对时间：刚刚 / 5 分钟前 / 2 天前 */
 export function timeAgo(value, now = Date.now()) {
   const ts = toDate(value).getTime()

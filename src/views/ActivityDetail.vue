@@ -91,7 +91,7 @@
               type="primary"
               size="large"
               class="enroll-btn"
-              :disabled="!canEnroll"
+              :disabled="!canEnroll && userStore.isLogin"
               :loading="submitting"
               @click="onEnroll"
             >
@@ -129,14 +129,15 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { ref, computed, watch, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getActivity, enroll } from '@/api'
 import { useUserStore } from '@/stores/user'
-import { statusMeta } from '@/utils/constants'
+import { statusMeta, normalizeStatus } from '@/utils/constants'
 
 const route = useRoute()
+const router = useRouter()
 const userStore = useUserStore()
 
 const loading = ref(true)
@@ -144,7 +145,13 @@ const submitting = ref(false)
 const activity = ref(null)
 
 const id = computed(() => Number(route.params.id))
+// 同一组件内切换活动 id（例如从列表连续点开不同活动）时重新拉取详情
+watch(id, (nextId) => {
+  if (nextId && nextId !== activity.value?.id) load()
+})
 const meta = computed(() => statusMeta(activity.value?.status))
+/** 统一词表后的状态：旧数据 signup / ended 也能正确判断 */
+const status = computed(() => normalizeStatus(activity.value?.status || ''))
 
 const percent = computed(() => {
   if (!activity.value) return 0
@@ -162,7 +169,7 @@ const canEnroll = computed(() => {
   const a = activity.value
   if (!a) return false
   if (!userStore.isStudent) return false
-  if (a.status !== 'signup') return false
+  if (status.value !== 'enrolling') return false
   if (a.joined) return false
   if (a.remain <= 0) return false
   return true
@@ -171,12 +178,13 @@ const canEnroll = computed(() => {
 const enrollBtnText = computed(() => {
   const a = activity.value
   if (!a) return '立即报名'
+  if (!userStore.isLogin) return '登录后报名'
   if (a.joined) return '已报名'
   if (!userStore.isStudent) return '仅学生可报名'
-  if (a.status === 'pending') return '待审核'
-  if (a.status === 'rejected') return '审核未通过'
-  if (a.status === 'ended') return '活动已结束'
-  if (a.status === 'ongoing') return '活动进行中'
+  if (status.value === 'pending') return '待审核'
+  if (status.value === 'rejected') return '审核未通过'
+  if (status.value === 'finished') return '活动已结束'
+  if (status.value === 'ongoing') return '活动进行中'
   if (a.remain <= 0) return '名额已满'
   return '立即报名'
 })
@@ -215,6 +223,11 @@ async function load() {
 }
 
 async function onEnroll() {
+  // 未登录：带上 redirect 去登录页，登录后回到当前详情页
+  if (!userStore.isLogin) {
+    router.push({ path: '/login', query: { redirect: route.fullPath } })
+    return
+  }
   if (!canEnroll.value) return
   submitting.value = true
   try {

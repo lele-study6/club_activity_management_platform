@@ -15,7 +15,7 @@
       </el-col>
       <el-col :xs="12" :sm="6">
         <el-card shadow="never" class="stat-card">
-          <div class="stat-value success">{{ stats.signup }}</div>
+          <div class="stat-value success">{{ stats.enrolling }}</div>
           <div class="stat-label">报名中</div>
         </el-card>
       </el-col>
@@ -34,8 +34,9 @@
           <el-radio-group v-model="filter" @change="load">
             <el-radio-button value="pending">待审核</el-radio-button>
             <el-radio-button value="all">全部</el-radio-button>
-            <el-radio-button value="signup">报名中</el-radio-button>
-            <el-radio-button value="ended">已结束</el-radio-button>
+            <el-radio-button value="enrolling">报名中</el-radio-button>
+            <el-radio-button value="ongoing">进行中</el-radio-button>
+            <el-radio-button value="finished">已结束</el-radio-button>
           </el-radio-group>
         </div>
       </template>
@@ -58,8 +59,8 @@
         </el-table-column>
         <el-table-column label="操作" width="250" fixed="right">
           <template #default="{ row }">
-            <template v-if="row.status === 'pending'">
-              <el-button size="small" type="success" @click="audit(row, 'signup')">
+            <template v-if="normalizeStatus(row.status) === 'pending'">
+              <el-button size="small" type="success" @click="audit(row, 'enrolling')">
                 通过
               </el-button>
               <el-button size="small" type="danger" @click="audit(row, 'rejected')">
@@ -70,11 +71,11 @@
               查看
             </el-button>
             <el-button
-              v-if="['signup', 'ongoing'].includes(row.status)"
+              v-if="['enrolling', 'ongoing'].includes(normalizeStatus(row.status))"
               size="small"
               type="warning"
               plain
-              @click="audit(row, 'ended')"
+              @click="audit(row, 'finished')"
             >
               结束
             </el-button>
@@ -89,7 +90,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getActivities, updateActivity } from '@/api'
-import { statusMeta } from '@/utils/constants'
+import { statusMeta, normalizeStatus } from '@/utils/constants'
 
 const filter = ref('pending')
 const list = ref([])
@@ -100,9 +101,9 @@ const stats = computed(() => {
   const all = allActivities.value
   return {
     total: all.length,
-    pending: all.filter((a) => a.status === 'pending').length,
-    signup: all.filter((a) => a.status === 'signup').length,
-    enrollTotal: all.reduce((sum, a) => sum + a.enrolledCount, 0),
+    pending: all.filter((a) => normalizeStatus(a.status) === 'pending').length,
+    enrolling: all.filter((a) => normalizeStatus(a.status) === 'enrolling').length,
+    enrollTotal: all.reduce((sum, a) => sum + (a.enrolledCount || 0), 0),
   }
 })
 
@@ -113,14 +114,14 @@ async function load() {
     list.value =
       filter.value === 'all'
         ? allActivities.value
-        : allActivities.value.filter((a) => a.status === filter.value)
+        : allActivities.value.filter((a) => normalizeStatus(a.status) === filter.value)
   } finally {
     loading.value = false
   }
 }
 
 async function audit(row, status) {
-  const label = status === 'signup' ? '通过' : status === 'rejected' ? '驳回' : '结束'
+  const label = status === 'enrolling' ? '通过' : status === 'rejected' ? '驳回' : '结束'
   try {
     await ElMessageBox.confirm(
       `确定要${label}活动「${row.title}」吗？`,
