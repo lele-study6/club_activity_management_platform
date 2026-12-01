@@ -103,6 +103,7 @@ import StatusTag from '@/components/common/StatusTag.vue'
 import PosterPlaceholder from '@/components/common/PosterPlaceholder.vue'
 import { RECOMMEND_ACTIVITIES } from '@/mock/demoData'
 import { useFormKeys } from '@/composables/useFormKeys'
+import { STATUS_ALIAS } from '@/utils/constants'
 
 const router = useRouter()
 
@@ -123,7 +124,6 @@ useFormKeys({
 })
 
 function normalizeApi(a) {
-  const statusMap = { signup: 'enrolling', ended: 'finished' }
   return {
     key: `api-${a.id}`,
     id: a.id,
@@ -134,7 +134,8 @@ function normalizeApi(a) {
     place: a.place,
     capacity: a.capacity,
     enrolled: a.enrolledCount ?? a.enrolled ?? 0,
-    status: statusMap[a.status] || a.status,
+    // 统一词表 enrolling / ongoing / finished，旧数据 signup / ended 走别名兼容
+    status: STATUS_ALIAS[a.status] || a.status,
     poster: a.poster || '',
   }
 }
@@ -160,7 +161,10 @@ async function load() {
   loading.value = true
   try {
     const list = await getActivities()
-    const apiItems = list.map(normalizeApi)
+    // 管理员也能进这个页面，待审核 / 已驳回的活动不在这里展示
+    const apiItems = list
+      .filter((a) => !['pending', 'rejected'].includes(STATUS_ALIAS[a.status] || a.status))
+      .map(normalizeApi)
     const titles = new Set(apiItems.map((a) => a.title))
     const demoItems = RECOMMEND_ACTIVITIES.filter((a) => !titles.has(a.title)).map(normalizeDemo)
     all.value = [...apiItems, ...demoItems]

@@ -75,7 +75,7 @@
               :show-file-list="false"
               :limit="1"
               accept="image/*"
-              :on-change="onPosterChange"
+              :on-change="(file) => onPosterChange(file, form)"
             >
               <div class="poster-preview">
                 <img v-if="form.poster" :src="form.poster" alt="活动海报预览" class="poster-img" />
@@ -86,7 +86,7 @@
                 </div>
               </div>
             </el-upload>
-            <el-button v-if="form.poster" link type="danger" @click="clearPoster">移除海报</el-button>
+            <el-button v-if="form.poster" link type="danger" @click="clearPoster(form)">移除海报</el-button>
           </div>
         </el-form-item>
 
@@ -111,7 +111,10 @@
 
     <el-card shadow="never" class="list-card">
       <template #header>
-        <span class="title">我发布的活动</span>
+        <div class="card-head">
+          <span class="title">我发布的活动</span>
+          <span class="sub-hint">共 {{ myActivities.length }} 个，可在此编辑或删除</span>
+        </div>
       </template>
       <el-empty v-if="!loading && !myActivities.length" description="还没有发布过活动" />
       <el-table v-else v-loading="loading" :data="myActivities" size="small">
@@ -130,10 +133,28 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="170" fixed="right">
+        <el-table-column label="操作" width="260" fixed="right">
           <template #default="{ row }">
             <el-button size="small" @click="$router.push(`/activity/${row.id}`)">详情</el-button>
             <el-button size="small" type="success" @click="$router.push(`/manage/enrolls/${row.id}`)">名单</el-button>
+            <el-button
+              v-if="canManage(row)"
+              size="small"
+              type="primary"
+              plain
+              @click="openEdit(row)"
+            >
+              编辑
+            </el-button>
+            <el-button
+              v-if="canManage(row)"
+              size="small"
+              type="danger"
+              plain
+              @click="onDelete(row)"
+            >
+              删除
+            </el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -185,30 +206,149 @@
         </el-table-column>
       </el-table>
     </el-card>
+
+    <!-- 编辑对话框：字段与上方新增表单一致，打开时回填当前活动数据 -->
+    <el-dialog
+      v-model="editVisible"
+      title="编辑活动"
+      width="640px"
+      top="6vh"
+      destroy-on-close
+      @closed="resetEdit"
+    >
+      <div v-if="editingRow" class="edit-head">
+        <el-tag size="small" :type="statusMeta(editingRow.status).type">
+          {{ statusMeta(editingRow.status).text }}
+        </el-tag>
+        <span class="sub-hint">活动 ID：{{ editingRow.id }} · 发布人：{{ editingRow.publisherName || editingRow.publisher || '-' }}</span>
+      </div>
+
+      <el-form
+        ref="editFormRef"
+        :model="editForm"
+        :rules="rules"
+        label-width="100px"
+        class="form"
+      >
+        <el-form-item label="活动标题" prop="title">
+          <el-input v-model="editForm.title" maxlength="50" show-word-limit placeholder="活动标题" />
+        </el-form-item>
+
+        <el-form-item label="活动日期" prop="date">
+          <el-date-picker
+            v-model="editForm.date"
+            type="date"
+            value-format="YYYY-MM-DD"
+            placeholder="选择日期"
+            style="width: 220px"
+          />
+        </el-form-item>
+
+        <el-form-item label="活动时间">
+          <el-time-picker
+            v-model="editTimeRange"
+            is-range
+            range-separator="至"
+            start-placeholder="开始时间"
+            end-placeholder="结束时间"
+            format="HH:mm"
+            value-format="HH:mm"
+            style="width: 320px"
+          />
+        </el-form-item>
+
+        <el-form-item label="活动地点" prop="place">
+          <el-input v-model="editForm.place" maxlength="40" placeholder="活动地点" />
+        </el-form-item>
+
+        <el-form-item label="人数上限" prop="capacity">
+          <el-input-number
+            v-model="editForm.capacity"
+            :min="Math.max(1, editingRow?.enrolledCount || 0)"
+            :max="1000"
+          />
+          <span class="hint">
+            已有 {{ editingRow?.enrolledCount || 0 }} 人报名，上限不能低于该人数
+          </span>
+        </el-form-item>
+
+        <el-form-item label="活动海报">
+          <div class="poster-upload">
+            <el-upload
+              action="#"
+              :auto-upload="false"
+              :show-file-list="false"
+              :limit="1"
+              accept="image/*"
+              :on-change="(file) => onPosterChange(file, editForm)"
+            >
+              <div class="poster-preview">
+                <img v-if="editForm.poster" :src="editForm.poster" alt="活动海报预览" class="poster-img" />
+                <div v-else class="poster-empty">
+                  <el-icon><Plus /></el-icon>
+                  <span>点击上传活动海报</span>
+                </div>
+              </div>
+            </el-upload>
+            <el-button v-if="editForm.poster" link type="danger" @click="clearPoster(editForm)">移除海报</el-button>
+          </div>
+        </el-form-item>
+
+        <el-form-item label="活动介绍">
+          <el-input
+            v-model="editForm.description"
+            type="textarea"
+            :rows="4"
+            maxlength="500"
+            show-word-limit
+            placeholder="介绍一下活动内容、流程、注意事项…"
+          />
+        </el-form-item>
+      </el-form>
+
+      <template #footer>
+        <span class="sub-hint dialog-tip">保存后活动状态保持不变，不会重新进入待审核</span>
+        <el-button @click="editVisible = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="onSaveEdit">保存修改</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
-import { createActivity, getActivities } from '@/api'
+import {
+  createActivity,
+  deleteActivity,
+  getActivities,
+  updateActivity,
+} from '@/api'
 import { useUserStore } from '@/stores/user'
 import { useFormKeys } from '@/composables/useFormKeys'
-import { statusMeta, DEFAULT_POSTER } from '@/utils/constants'
+import { statusMeta, normalizeStatus, DEFAULT_POSTER } from '@/utils/constants'
 
 const userStore = useUserStore()
 const formRef = ref()
+const editFormRef = ref()
 const titleRef = ref()
 const placeRef = ref()
 const capacityRef = ref()
 const submitting = ref(false)
+const saving = ref(false)
 const loading = ref(false)
 const myActivities = ref([])
 const allPublished = ref([])
 const timeRange = ref([])
 // 系统管理员默认看全校活动；社团管理员默认看本学院活动
 const scope = ref(userStore.isAdmin ? 'all' : 'college')
+
+// 编辑对话框状态
+const editVisible = ref(false)
+const editingId = ref(null)
+const editingRow = ref(null)
+const editTimeRange = ref([])
 
 const username = computed(() => userStore.user?.username || '')
 
@@ -240,6 +380,15 @@ const form = reactive({
   poster: '',
 })
 
+const editForm = reactive({
+  title: '',
+  date: '',
+  place: '',
+  capacity: 50,
+  description: '',
+  poster: '',
+})
+
 const rules = {
   title: [{ required: true, message: '请输入活动标题', trigger: 'blur' }],
   date: [{ required: true, message: '请选择活动日期', trigger: 'change' }],
@@ -258,7 +407,7 @@ function disabledDate(time) {
   return time.getTime() < Date.now() - 24 * 3600 * 1000
 }
 
-function onPosterChange(uploadFile) {
+function onPosterChange(uploadFile, target) {
   const raw = uploadFile.raw
   if (!raw) return
   if (!raw.type.startsWith('image/')) {
@@ -271,16 +420,16 @@ function onPosterChange(uploadFile) {
   }
   const reader = new FileReader()
   reader.onload = () => {
-    form.poster = String(reader.result)
+    target.poster = String(reader.result)
     ElMessage.success('海报已上传')
   }
   reader.onerror = () => ElMessage.error('海报读取失败，请重试')
   reader.readAsDataURL(raw)
 }
 
-function clearPoster() {
-  form.poster = ''
-  ElMessage.info('已移除海报，提交时将使用默认海报图')
+function clearPoster(target) {
+  target.poster = ''
+  ElMessage.info('已移除海报，保存时将使用默认海报图')
 }
 
 async function onSubmit() {
@@ -323,6 +472,82 @@ function isMine(row) {
   return row.publisher === username.value
 }
 
+/**
+ * 编辑 / 删除权限：
+ * - 系统管理员可操作全部活动
+ * - 社团管理员仅能操作本社团（自己发布）的活动
+ */
+function canManage(row) {
+  if (userStore.isAdmin) return true
+  if (!userStore.isClub) return false
+  return row.publisher === username.value || row.clubId === userStore.user?.clubId
+}
+
+function openEdit(row) {
+  editingRow.value = row
+  editingId.value = row.id
+  editForm.title = row.title || ''
+  editForm.date = row.date || ''
+  editForm.place = row.place || ''
+  editForm.capacity = row.capacity || 1
+  editForm.description = row.description || ''
+  editForm.poster = row.poster || ''
+  editTimeRange.value = row.startTime && row.endTime ? [row.startTime, row.endTime] : []
+  editVisible.value = true
+}
+
+function resetEdit() {
+  editingId.value = null
+  editingRow.value = null
+  editTimeRange.value = []
+  editFormRef.value?.clearValidate?.()
+}
+
+async function onSaveEdit() {
+  const valid = await editFormRef.value.validate().catch(() => false)
+  if (!valid || !editingId.value) return
+
+  saving.value = true
+  try {
+    await updateActivity(editingId.value, {
+      title: editForm.title.trim(),
+      date: editForm.date,
+      place: editForm.place.trim(),
+      capacity: Number(editForm.capacity),
+      description: editForm.description,
+      poster: editForm.poster || DEFAULT_POSTER,
+      startTime: editTimeRange.value?.[0] || '',
+      endTime: editTimeRange.value?.[1] || '',
+    })
+    ElMessage.success('已保存修改')
+    editVisible.value = false
+    await loadActivities()
+  } catch (e) {
+    /* 拦截器已提示（无权限 / 活动不存在等） */
+  } finally {
+    saving.value = false
+  }
+}
+
+async function onDelete(row) {
+  try {
+    await ElMessageBox.confirm(
+      `确定要删除活动「${row.title}」吗？删除后该活动的报名记录一并清除，且不可恢复。`,
+      '删除确认',
+      { type: 'warning', confirmButtonText: '确定删除', cancelButtonText: '取消' }
+    )
+  } catch {
+    return
+  }
+  try {
+    await deleteActivity(row.id)
+    ElMessage.success('已删除')
+    await loadActivities()
+  } catch (e) {
+    /* 拦截器已提示 */
+  }
+}
+
 async function loadActivities() {
   loading.value = true
   try {
@@ -331,8 +556,9 @@ async function loadActivities() {
       getActivities(),
     ])
     myActivities.value = mine
+    // 状态词表已统一为 enrolling / ongoing / finished，用 normalizeStatus 兼容旧数据
     allPublished.value = allActivities.filter((a) =>
-      ['signup', 'ongoing', 'ended'].includes(a.status)
+      ['enrolling', 'ongoing', 'finished'].includes(normalizeStatus(a.status))
     )
   } finally {
     loading.value = false
@@ -347,6 +573,7 @@ onMounted(loadActivities)
 .form-card, .list-card { border-radius: var(--radius); }
 .card-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .title { font-weight: 600; font-size: 15px; }
+.sub-hint { font-size: 12px; color: var(--text-sub); }
 .form { max-width: 720px; }
 .hint { margin-left: 12px; font-size: 12px; color: var(--text-sub); }
 .shortcut-hint { margin-left: 12px; font-size: 12px; color: var(--text-sub); }
@@ -374,4 +601,6 @@ onMounted(loadActivities)
 .poster-empty small { color: var(--text-sub); font-size: 11px; }
 .activity-name { display: flex; align-items: center; gap: 8px; }
 .college-card :deep(.el-table__row) { background: #fff; }
+.edit-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.dialog-tip { margin-right: 12px; }
 </style>
