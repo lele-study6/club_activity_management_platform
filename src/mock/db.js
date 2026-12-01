@@ -1,3 +1,6 @@
+import { MOCK_USERS } from './demoData'
+import { normalizeStatus } from '@/utils/constants'
+
 const STORAGE_KEY = 'campus-club-db-v1'
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -13,15 +16,29 @@ const nowStr = () => {
   return `${fmtDate(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
+/** 内置演示用户映射到组内数据层所需字段（账号密码以 demoData.js 为唯一权威来源） */
+function seedUsers() {
+  return MOCK_USERS.map((u) => ({
+    id: u.id,
+    username: u.username,
+    password: u.password,
+    name: u.name,
+    role: u.role,
+    avatar: u.avatar,
+    college: u.college,
+    major: u.major,
+    phone: u.phone,
+    email: u.email,
+    bio: u.bio,
+    studentNo: u.studentNo || '',
+    clubId: u.role === 'club' ? 1 : undefined,
+    clubIds: u.role === 'student' ? [1, 3] : [],
+  }))
+}
+
 function createSeed() {
   return {
-    users: [
-      { id: 1, username: 'student', password: '123456', name: '张三', role: 'student', studentNo: '20210101', clubIds: [1, 3] },
-      { id: 2, username: 'club', password: '123456', name: '李四', role: 'club', clubId: 1 },
-      { id: 3, username: 'admin', password: '123456', name: '王五', role: 'admin' },
-      { id: 4, username: 'student2', password: '123456', name: '赵六', role: 'student', studentNo: '20210102', clubIds: [2] },
-      { id: 5, username: 'student3', password: '123456', name: '孙七', role: 'student', studentNo: '20210103', clubIds: [1] },
-    ],
+    users: seedUsers(),
     clubs: [
       { id: 1, name: '计算机协会', description: '热爱技术，一起成长', logo: '', memberCount: 128 },
       { id: 2, name: '篮球社', description: '无兄弟，不篮球', logo: '', memberCount: 86 },
@@ -32,7 +49,7 @@ function createSeed() {
         id: 1, clubId: 1, title: '前端技术分享会：Vue3 生态实战',
         publisher: 'club', college: '计算机学院',
         date: addDays(3), startTime: '19:00', endTime: '21:00',
-        place: '图书馆报告厅', capacity: 100, status: 'signup',
+        place: '图书馆报告厅', capacity: 100, status: 'enrolling',
         description: '邀请到资深前端工程师分享 Vue3 + Vite 工程化实践，现场有答疑与抽奖环节，欢迎各年级同学参加。',
         createTime: nowStr(),
       },
@@ -48,7 +65,7 @@ function createSeed() {
         id: 3, clubId: 2, title: '春季篮球联赛（决赛）',
         publisher: 'club-basketball', college: '体育学院',
         date: addDays(-5), startTime: '16:00', endTime: '18:00',
-        place: '东区篮球场', capacity: 60, status: 'ended',
+        place: '东区篮球场', capacity: 60, status: 'finished',
         description: '计算机协会 vs 篮球社，决赛巅峰对决，欢迎围观加油。',
         createTime: nowStr(),
       },
@@ -56,7 +73,7 @@ function createSeed() {
         id: 4, clubId: 2, title: '周末篮球友谊赛',
         publisher: 'club-basketball', college: '体育学院',
         date: addDays(7), startTime: '09:00', endTime: '11:00',
-        place: '西区篮球场', capacity: 20, status: 'signup',
+        place: '西区篮球场', capacity: 20, status: 'enrolling',
         description: '轻松友好的周末约球，零基础也欢迎。',
         createTime: nowStr(),
       },
@@ -79,8 +96,8 @@ function createSeed() {
     ],
     enrolls: [
       { id: 1001, activityId: 1, userId: 1, time: '2024-05-01 10:20' },
-      { id: 1002, activityId: 1, userId: 5, time: '2024-05-01 11:05' },
-      { id: 1003, activityId: 2, userId: 4, time: '2024-05-02 09:30' },
+      { id: 1002, activityId: 1, userId: 3, time: '2024-05-01 11:05' },
+      { id: 1003, activityId: 2, userId: 2, time: '2024-05-02 09:30' },
       { id: 1004, activityId: 3, userId: 1, time: '2024-04-20 15:12' },
     ],
     seq: { activity: 100, enroll: 2000 },
@@ -97,6 +114,8 @@ function load() {
         if (!a.publisher) a.publisher = a.clubId === 1 ? 'club' : `club-${a.clubId}`
         if (!a.college) a.college = collegeByClub[a.clubId] || ''
         if (!a.poster) a.poster = '/default-poster.svg'
+        // 旧数据状态词迁移：signup → enrolling，ended → finished
+        a.status = normalizeStatus(a.status)
       })
       return parsed
     }

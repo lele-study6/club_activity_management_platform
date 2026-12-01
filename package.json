@@ -6,13 +6,15 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "server": "json-server --watch db.json --routes server/routes.json --port 3001"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.2",
     "axios": "^1.21.1",
     "element-plus": "^2.14.8",
     "pinia": "^4.1.0",
+    "pinia-plugin-persistedstate": "^4.0.0",
     "sass": "^1.108.2",
     "vant": "^4.10.2",
     "vue": "^3.5.44",
@@ -20,6 +22,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.0.11",
+    "json-server": "^0.17.4",
     "vite": "^8.3.8"
   }
 }

@@ -1,7 +1,7 @@
 import axios from 'axios'
-import { ElMessage } from 'element-plus'
 import { mockAdapter } from '@/mock'
 import { startLoading, endLoading } from './loading'
+import { notifyError } from './notify'
 
 export class ApiError extends Error {
   constructor(message, code = 1, raw = null) {
@@ -37,7 +37,7 @@ request.interceptors.response.use(
     if (payload && typeof payload === 'object' && 'code' in payload) {
       if (payload.code !== 0) {
         const message = payload.message || '请求失败'
-        ElMessage.error(message)
+        notifyError(message)
         return Promise.reject(new ApiError(message, payload.code, payload))
       }
       return payload.data
@@ -56,7 +56,7 @@ request.interceptors.response.use(
             ? '网络异常，请检查网络连接'
             : error.message || '网络异常'
     if (status === 401) localStorage.removeItem('token')
-    ElMessage.error(message)
+    notifyError(message)
     return Promise.reject(new ApiError(message, status || -1, error.response?.data))
   }
 )

@@ -5,6 +5,8 @@
 
 const REGISTER_KEY = 'campus_registered_users'
 
+const ROLE_LABELS = { student: '学生', club: '社团管理员', admin: '系统管理员' }
+
 export const MOCK_USERS = [
   {
     id: 1,
@@ -46,6 +48,19 @@ export const MOCK_USERS = [
     bio: '负责平台活动审核、社团与用户的全局管理。'
   }
 ]
+
+/**
+ * 演示账号清单（供登录页展示 / 自动填入，与 MOCK_USERS 保持同一套账号密码）。
+ * 页面开发 A 的登录页直接引用本常量即可，不要再另写一份账号。
+ */
+export const DEMO_ACCOUNTS = MOCK_USERS.map((u) => ({
+  id: u.id,
+  username: u.username,
+  password: u.password,
+  name: u.name,
+  role: u.role,
+  roleLabel: ROLE_LABELS[u.role] || u.role,
+}))
 
 export function readRegistered() {
   try {

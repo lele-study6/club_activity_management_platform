@@ -1,5 +1,6 @@
 import { db } from './db'
-import { DEFAULT_POSTER } from '@/utils/constants'
+import { findUser } from './demoData'
+import { DEFAULT_POSTER, normalizeStatus } from '@/utils/constants'
 
 /* ---------------- 工具 ---------------- */
 const ok = (data) => ({ code: 0, data, message: 'ok' })
@@ -41,13 +42,18 @@ function currentUser(config) {
   return db.data.users.find((u) => u.id === id) || null
 }
 
-/** 日期已过 → 自动结束 */
+/** 日期已过 → 自动结束；旧状态词一并归一化 */
 function syncStatus() {
   const today = fmtDate(new Date())
   let changed = false
   db.data.activities.forEach((a) => {
-    if (['signup', 'ongoing'].includes(a.status) && a.date < today) {
-      a.status = 'ended'
+    const status = normalizeStatus(a.status)
+    if (status !== a.status) {
+      a.status = status
+      changed = true
+    }
+    if (['enrolling', 'ongoing'].includes(status) && a.date < today) {
+      a.status = 'finished'
       changed = true
     }
   })
@@ -72,9 +78,10 @@ function enrichActivity(a, user) {
 /* ---------------- 业务处理器 ---------------- */
 
 function handleLogin(body) {
-  const u = db.data.users.find((x) => x.username === body.username)
+  const u = findUser(body.username)
   if (!u || u.password !== body.password) throw new Error('用户名或密码错误')
-  return ok({ token: `token-${u.id}`, user: safeUser(u) })
+  const record = db.data.users.find((x) => x.id === u.id) || u
+  return ok({ token: `token-${u.id}`, user: safeUser(record) })
 }
 
 function listActivities(query, user) {
@@ -83,11 +90,12 @@ function listActivities(query, user) {
 
   // 学生只看已通过审核的活动
   if (user.role === 'student') {
-    list = list.filter((a) => ['signup', 'ongoing', 'ended'].includes(a.status))
+    list = list.filter((a) => ['enrolling', 'ongoing', 'finished'].includes(normalizeStatus(a.status)))
   }
 
   if (query.status && query.status !== 'all') {
-    list = list.filter((a) => a.status === query.status)
+    const status = normalizeStatus(query.status)
+    list = list.filter((a) => normalizeStatus(a.status) === status)
   }
   if (query.clubId) {
     list = list.filter((a) => a.clubId === Number(query.clubId))
@@ -166,15 +174,17 @@ function updateActivity(id, body, user) {
 
   if (user.role === 'admin') {
     if (body.status) {
-      const allow = ['pending', 'signup', 'rejected', 'ongoing', 'ended']
-      if (!allow.includes(body.status)) throw new Error('非法的活动状态')
-      act.status = body.status
+      const status = normalizeStatus(body.status)
+      const allow = ['pending', 'enrolling', 'rejected', 'ongoing', 'finished']
+      if (!allow.includes(status)) throw new Error('非法的活动状态')
+      act.status = status
     }
   } else if (user.role === 'club') {
     if (act.clubId !== user.clubId) throw new Error('无权操作其他社团的活动')
     if (body.status) {
-      if (!['ongoing', 'ended'].includes(body.status)) throw new Error('社团只能将活动置为进行中/已结束')
-      act.status = body.status
+      const status = normalizeStatus(body.status)
+      if (!['ongoing', 'finished'].includes(status)) throw new Error('社团只能将活动置为进行中/已结束')
+      act.status = status
     }
     ;['title', 'date', 'place', 'capacity', 'description', 'startTime', 'endTime'].forEach((k) => {
       if (body[k] !== undefined) act[k] = k === 'capacity' ? Number(body[k]) : body[k]
@@ -205,7 +215,7 @@ function createEnroll(body, user) {
   const act = db.data.activities.find((a) => a.id === activityId)
   if (!act) throw new Error('活动不存在')
 
-  if (act.status !== 'signup') throw new Error('该活动当前不在报名中')
+  if (normalizeStatus(act.status) !== 'enrolling') throw new Error('该活动当前不在报名中')
 
   const exists = db.data.enrolls.some(
     (e) => e.activityId === activityId && e.userId === user.id

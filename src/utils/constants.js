@@ -1,13 +1,19 @@
+// 活动状态权威词表（接口与数据组统一）：enrolling / ongoing / finished
 export const STATUS_MAP = {
   pending: { text: '待审核', type: 'warning' },
   rejected: { text: '已驳回', type: 'danger' },
-  signup: { text: '报名中', type: 'success' },
+  enrolling: { text: '报名中', type: 'success' },
   ongoing: { text: '进行中', type: 'primary' },
-  ended: { text: '已结束', type: 'info' },
+  finished: { text: '已结束', type: 'info' },
 }
 
+// 旧词表别名兼容：旧 localStorage 数据 / 旧页面传入 signup、ended 时归一化到权威词
+export const STATUS_ALIAS = { signup: 'enrolling', ended: 'finished' }
+
+export const normalizeStatus = (status) => STATUS_ALIAS[status] || status
+
 export const statusMeta = (status) =>
-  STATUS_MAP[status] || { text: '未知', type: 'info' }
+  STATUS_MAP[normalizeStatus(status)] || { text: '未知', type: 'info' }
 
 /* ============================================================
  * 以下为页面开发 A（登录注册 / 路由守卫 / 个人中心）新增常量
@@ -27,7 +33,7 @@ export const ROLE_HOME = {
   admin: '/dashboard',
 }
 
-// 活动状态映射：value -> { label, tagType }
+// 活动状态映射：value -> { label, tagType }（与 STATUS_MAP 权威词表对齐）
 export const ACTIVITY_STATUS_MAP = {
   enrolling: { label: '报名中', tagType: 'primary' },
   ongoing: { label: '进行中', tagType: 'warning' },
