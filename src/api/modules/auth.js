@@ -2,7 +2,8 @@
  * 认证相关接口：注册 / 登录 / 当前用户
  * 页面开发 A 对接。当前为本地 mock 实现，接口组就绪后替换为 request 调用即可。
  */
-import { findUser, findByPhone, findByAccountPhone, readRegistered, updatePassword, removeUser, writeRegistered, MOCK_USERS } from '@/mock/demoData'
+import { findUser, findByPhone, findByAccountPhone, readRegistered, updatePassword, updateRegistered, removeUser, writeRegistered, MOCK_USERS } from '@/mock/demoData'
+import { db } from '@/mock/db'
 import { ROLES } from '@/utils/constants'
 
 const SMS_KEY = 'campus_sms_code'
@@ -25,6 +26,21 @@ function readSms() {
   }
 }
 
+/** 注册账号 id 起点：必须为数字并避开内置演示账号（1/2/3），数据层才能按 id 反查当前用户 */
+const REG_ID_START = 700001
+
+/** 生成下一个可用数字 id */
+function nextUserId() {
+  const taken = new Set(
+    [...MOCK_USERS, ...readRegistered()]
+      .map((u) => Number(u?.id))
+      .filter((n) => Number.isFinite(n))
+  )
+  let id = REG_ID_START
+  while (taken.has(id)) id += 1
+  return id
+}
+
 /** 注册：学号/工号与手机号双重查重，按所选身份写入本地注册表 */
 export function register(payload) {
   const username = payload.username.trim()
@@ -35,7 +51,7 @@ export function register(payload) {
   const avatarMap = { student: '🧑‍🎓', club: '🎯', admin: '🛡️' }
   const list = readRegistered()
   const profile = {
-    id: 'U' + Date.now().toString().slice(-6),
+    id: nextUserId(),
     username,
     password: payload.password,
     name: payload.name.trim(),
@@ -53,20 +69,67 @@ export function register(payload) {
   return delay(profile)
 }
 
+/**
+ * 用账号真实 id 生成 token：token-<账号 id>。
+ * 内置演示账号 → token-1 / token-2 / token-3；
+ * 注册账号 → token-700001 这类自己的 id。
+ * 不再把注册用户映射到内置账号 id，避免"新注册用户被当成内置用户"。
+ */
+function buildToken(id) {
+  return 'token-' + Number(id)
+}
+
+/** 旧版注册账号 id 形如 U123456，数据层无法解析：登录时迁移为数字 id 并写回注册表 */
+function ensureNumericId(user) {
+  const numeric = Number(user?.id)
+  if (Number.isFinite(numeric) && numeric > 0 && String(numeric) === String(user.id)) return user
+  const newId = nextUserId()
+  updateRegistered(user.username, { id: newId })
+  return { ...user, id: newId }
+}
+
+/**
+ * 兼容桥：mock 数据层的 currentUser 只按 token 里的数字反查 db.users，
+ * 注册账号登录后先把本人登记进该用户表，才能正常读取自己的活动 / 报名数据。
+ * 接口组在 src/mock/index.js 的 currentUser 中支持注册账号后，本函数可整段删除。
+ */
+function bridgeMockUser(user) {
+  try {
+    if (!db || !db.data || !Array.isArray(db.data.users)) return
+    const record = {
+      id: Number(user.id),
+      username: user.username,
+      password: user.password,
+      name: user.name,
+      role: user.role,
+      avatar: user.avatar,
+      college: user.college,
+      major: user.major,
+      phone: user.phone,
+      email: user.email,
+      bio: user.bio,
+      clubId: user.role === 'club' ? 1 : undefined,
+      clubIds: user.role === 'student' ? [1, 3] : [],
+    }
+    const idx = db.data.users.findIndex((u) => Number(u.id) === record.id)
+    if (idx > -1) db.data.users[idx] = { ...db.data.users[idx], ...record }
+    else db.data.users.push(record)
+    db.save()
+  } catch {
+    /* 纯前端演练环境，桥接失败不影响登录本身 */
+  }
+}
+
 /** 登录：身份、账号或密码不正确均拒绝进入主界面 */
 export function login(username, password, role) {
   const found = findUser(username)
   if (!found) return rejectWith('账号不存在，请先注册或核对账号')
   if (role && found.role !== role) return rejectWith('所选身份与该账号不匹配，请核对身份')
   if (found.password !== password) return rejectWith('密码错误，请重新输入')
-  const { password: _pwd, ...profile } = found
-  // 组内 mock 只识别 token-数字（内置账号 id）；新注册账号按身份映射到对应内置身份，
-  // 保证活动列表等组内接口能正常返回数据
-  const TEAM_ACCOUNT_ID = { student: 1, club: 2, admin: 3 }
-  const numeric = Number(found.id)
-  const tokenId =
-    Number.isFinite(numeric) && numeric > 0 ? found.id : TEAM_ACCOUNT_ID[found.role] || 1
-  return delay({ token: 'token-' + tokenId, user: profile })
+  const account = ensureNumericId(found)
+  bridgeMockUser(account)
+  const { password: _pwd, ...profile } = account
+  return delay({ token: buildToken(account.id), user: profile })
 }
 
 /** 校验账号与手机号是否匹配（找回密码第一步） */

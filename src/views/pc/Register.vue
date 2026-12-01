@@ -219,6 +219,8 @@ async function onSubmit() {
   loading.value = true
   try {
     await userStore.register(form)
+    // 当前若还处于其他账号的登录态，先退出：否则守卫会把 /login 弹回原账号首页
+    if (userStore.isLogin) userStore.logout()
     ElMessage.success('注册成功，请登录')
     router.replace({ path: '/login', query: { username: form.username.trim() } })
   } catch (err) {

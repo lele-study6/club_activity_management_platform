@@ -143,12 +143,14 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import StatusTag from '@/components/common/StatusTag.vue'
 import { greetingByHour, formatDateTime } from '@/utils/format'
+import { activitySummary, listMyEnrolls } from '@/api/activities'
+import { getActivities, getClubs } from '@/api'
 import { BANNERS, RECOMMEND_ACTIVITIES, readNotices, MY_ENROLLS, MY_CLUBS, MY_FAVORITES, MY_POINTS, ADMIN_OVERVIEW, isDemoAccount } from '@/mock/demoData'
 
 const router = useRouter()
@@ -169,31 +171,79 @@ function openNotice(notice) {
 const greeting = greetingByHour()
 const today = formatDateTime(new Date(), 'YYYY年MM月DD日')
 
+/** 统计卡片数据统一走接口：loading 先占位，接口返回后展示真实数字，异常时回退演示数据 */
+const live = ref({
+  status: 'loading', // loading | live | fallback
+  activityTotal: 0,
+  activityOngoing: 0,
+  enrollTotal: 0,
+  pendingAudit: 0,
+  clubCount: 0,
+  myEnrolls: 0,
+})
+
+onMounted(loadStats)
+
+async function loadStats() {
+  try {
+    const summary = await activitySummary({ onlyPassed: userStore.role !== 'admin' })
+    live.value.activityTotal = summary.total
+    live.value.activityOngoing = summary.enrolling + summary.ongoing
+
+    // 活动列表里已带 enrolledCount，直接累加得到报名人次，不再写死数字
+    const all = (await getActivities({ status: 'all' })) || []
+    live.value.enrollTotal = all.reduce((sum, a) => sum + (a.enrolledCount || 0), 0)
+
+    if (userStore.role === 'admin') {
+      const pending = (await getActivities({ status: 'pending' })) || []
+      live.value.pendingAudit = pending.length
+      const clubs = (await getClubs()) || []
+      live.value.clubCount = clubs.length
+    }
+    if (userStore.role === 'student') {
+      const mine = (await listMyEnrolls()) || []
+      live.value.myEnrolls = mine.length
+    }
+    live.value.status = 'live'
+  } catch {
+    // 接口不可用（后端未就绪 / 登录态失效）时回退演示数据，不白屏
+    live.value.status = 'fallback'
+  }
+}
+
+/**
+ * 卡片取值：有接口字段时用接口值；接口未返回时先显示占位，避免闪一个错数字；
+ * 接口异常时才用演示账号的演示数据，新注册账号一律为 0。
+ */
+function val(liveKey, demoValue) {
+  if (liveKey && live.value.status === 'live') return live.value[liveKey]
+  if (liveKey && live.value.status === 'loading') return '—'
+  return isDemoAccount(userStore.user?.username) ? demoValue : 0
+}
+
 const stats = computed(() => {
-  // 只有内置演示账号带演示数据；新注册账号的个人数据一律为 0
-  const isDemo = isDemoAccount(userStore.user?.username)
   if (userStore.role === 'club') {
     return [
-      { label: '管理社团', value: isDemo ? 1 : 0, icon: '🏠', bg: '#eef4ff', path: '/center/clubs' },
-      { label: '进行中活动', value: isDemo ? 3 : 0, icon: '📚', bg: '#fff5e8', path: '' },
-      { label: '报名人数', value: isDemo ? 96 : 0, icon: '👥', bg: '#ecf9f1', path: '' },
-      { label: '待处理', value: isDemo ? 2 : 0, icon: '📌', bg: '#fdeeee', path: '' }
+      { label: '管理社团', value: val(null, 1), icon: '🏠', bg: '#eef4ff', path: '/center/clubs' },
+      { label: '进行中活动', value: val('activityOngoing', 3), icon: '📚', bg: '#fff5e8', path: '' },
+      { label: '报名人数', value: val('enrollTotal', 96), icon: '👥', bg: '#ecf9f1', path: '' },
+      { label: '待处理', value: val(null, 2), icon: '📌', bg: '#fdeeee', path: '' }
     ]
   }
   if (userStore.role === 'admin') {
     return [
-      { label: '在册社团', value: ADMIN_OVERVIEW.clubCount, icon: '🏠', bg: '#eef4ff', path: '/center/clubs' },
-      { label: '累计活动', value: ADMIN_OVERVIEW.activityCount, icon: '📚', bg: '#fff5e8', path: '' },
-      { label: '报名人次', value: ADMIN_OVERVIEW.enrollCount, icon: '👥', bg: '#ecf9f1', path: '' },
-      { label: '待审核', value: ADMIN_OVERVIEW.pendingAudit, icon: '✅', bg: '#fdeeee', path: '' }
+      { label: '在册社团', value: val('clubCount', ADMIN_OVERVIEW.clubCount), icon: '🏠', bg: '#eef4ff', path: '/center/clubs' },
+      { label: '累计活动', value: val('activityTotal', ADMIN_OVERVIEW.activityCount), icon: '📚', bg: '#fff5e8', path: '' },
+      { label: '报名人次', value: val('enrollTotal', ADMIN_OVERVIEW.enrollCount), icon: '👥', bg: '#ecf9f1', path: '' },
+      { label: '待审核', value: val('pendingAudit', ADMIN_OVERVIEW.pendingAudit), icon: '✅', bg: '#fdeeee', path: '' }
     ]
   }
   // 学生端：新注册账号没有任何报名 / 社团 / 收藏 / 积分，初始全为 0
   return [
-    { label: '我的报名', value: isDemo ? MY_ENROLLS.length : 0, icon: '📋', bg: '#eef4ff', path: '/center/enrolls' },
-    { label: '我的社团', value: isDemo ? MY_CLUBS.length : 0, icon: '🏠', bg: '#fff5e8', path: '/center/clubs' },
-    { label: '我的收藏', value: isDemo ? MY_FAVORITES.length : 0, icon: '⭐', bg: '#ecf9f1', path: '/center/favorites' },
-    { label: '我的积分', value: isDemo ? MY_POINTS.total : 0, icon: '🎖️', bg: '#fdeeee', path: '/center/points' }
+    { label: '我的报名', value: val('myEnrolls', MY_ENROLLS.length), icon: '📋', bg: '#eef4ff', path: '/center/enrolls' },
+    { label: '我的社团', value: val(null, MY_CLUBS.length), icon: '🏠', bg: '#fff5e8', path: '/center/clubs' },
+    { label: '我的收藏', value: val(null, MY_FAVORITES.length), icon: '⭐', bg: '#ecf9f1', path: '/center/favorites' },
+    { label: '我的积分', value: val(null, MY_POINTS.total), icon: '🎖️', bg: '#fdeeee', path: '/center/points' }
   ]
 })
 
