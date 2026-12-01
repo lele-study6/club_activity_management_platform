@@ -225,17 +225,17 @@ const stats = computed(() => {
   if (userStore.role === 'club') {
     return [
       { label: '管理社团', value: val(null, 1), icon: '🏠', bg: '#eef4ff', path: '/center/clubs' },
-      { label: '进行中活动', value: val('activityOngoing', 3), icon: '📚', bg: '#fff5e8', path: '' },
-      { label: '报名人数', value: val('enrollTotal', 96), icon: '👥', bg: '#ecf9f1', path: '' },
-      { label: '待处理', value: val(null, 2), icon: '📌', bg: '#fdeeee', path: '' }
+      { label: '进行中活动', value: val('activityOngoing', 3), icon: '📚', bg: '#fff5e8', path: '/activities' },
+      { label: '报名人数', value: val('enrollTotal', 96), icon: '👥', bg: '#ecf9f1', path: '/activities' },
+      { label: '待处理', value: val(null, 2), icon: '📌', bg: '#fdeeee', path: '/publish' }
     ]
   }
   if (userStore.role === 'admin') {
     return [
       { label: '在册社团', value: val('clubCount', ADMIN_OVERVIEW.clubCount), icon: '🏠', bg: '#eef4ff', path: '/center/clubs' },
-      { label: '累计活动', value: val('activityTotal', ADMIN_OVERVIEW.activityCount), icon: '📚', bg: '#fff5e8', path: '' },
-      { label: '报名人次', value: val('enrollTotal', ADMIN_OVERVIEW.enrollCount), icon: '👥', bg: '#ecf9f1', path: '' },
-      { label: '待审核', value: val('pendingAudit', ADMIN_OVERVIEW.pendingAudit), icon: '✅', bg: '#fdeeee', path: '' }
+      { label: '累计活动', value: val('activityTotal', ADMIN_OVERVIEW.activityCount), icon: '📚', bg: '#fff5e8', path: '/activities' },
+      { label: '报名人次', value: val('enrollTotal', ADMIN_OVERVIEW.enrollCount), icon: '👥', bg: '#ecf9f1', path: '/activities' },
+      { label: '待审核', value: val('pendingAudit', ADMIN_OVERVIEW.pendingAudit), icon: '✅', bg: '#fdeeee', path: '/admin/audit' }
     ]
   }
   // 学生端：新注册账号没有任何报名 / 社团 / 收藏 / 积分，初始全为 0
@@ -253,10 +253,10 @@ const QUICK_ACTIONS = [
   { key: 'enrolls', label: '我的报名', icon: '📋', roles: ['student'], path: '/center/enrolls' },
   { key: 'clubs', label: '我的社团', icon: '🏠', roles: ['student'], path: '/center/clubs' },
   { key: 'publish', label: '发布活动', icon: '➕', roles: ['club'], path: '/publish' },
-  { key: 'roster', label: '报名名单', icon: '👥', roles: ['club'], path: '' },
+  { key: 'roster', label: '报名名单', icon: '👥', roles: ['club'], path: '/activities' },
   { key: 'notice', label: '公告管理', icon: '📢', roles: ['club', 'admin'], path: '/notices' },
-  { key: 'audit', label: '活动审核', icon: '✅', roles: ['admin'], path: '' },
-  { key: 'overview', label: '平台概览', icon: '📊', roles: ['admin'], path: '/center/clubs' }
+  { key: 'audit', label: '活动审核', icon: '✅', roles: ['admin'], path: '/admin/audit' },
+  { key: 'overview', label: '平台概览', icon: '📊', roles: ['admin'], path: '/activities' }
 ]
 const visibleActions = computed(() => QUICK_ACTIONS.filter((a) => a.roles.includes(userStore.role)))
 

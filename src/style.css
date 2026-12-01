@@ -156,16 +156,13 @@ code {
   }
 }
 
+/* 原先这里是 Vite 模板自带的 #app 样式（固定 1126px + 左右边框 + flex 列 + 居中），
+   和新加的手机壳布局冲突：桌面端会把手机壳挤到一边、另一侧留出一大块空白。
+   PC / Mobile 两套布局自己控制宽度，这里只保留基础高度即可。 */
 #app {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
+  width: 100%;
   min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
+  text-align: left;
 }
 
 #center {
