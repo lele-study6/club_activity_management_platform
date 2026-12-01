@@ -3,7 +3,7 @@
  * 组内原有路由（活动列表 / 详情 / 发布 / 审核 / 报名名单）、移动端路由（/m/*）
  * 与页面开发 A 的登录注册、首页概览、个人中心模块在这里统一汇总。
  */
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHashHistory } from 'vue-router'
 import { beforeEach } from './guards'
 import authRoutes from './modules/auth'
 import centerRoutes from './modules/center'
@@ -97,7 +97,8 @@ const routes = [
 ]
 
 const router = createRouter({
-  history: createWebHistory(),
+  // hash 路由：刷新不 404，静态部署无需服务端 fallback 配置
+  history: createWebHashHistory(),
   routes,
   scrollBehavior: () => ({ top: 0 }),
 })

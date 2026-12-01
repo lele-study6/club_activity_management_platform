@@ -83,4 +83,11 @@ export const useUserStore = defineStore('user', {
       localStorage.removeItem('user')
     },
   },
+  // T6 持久化：沿用 sessionStorage，保持"关闭标签页即退出"的原有登录语义；
+  // 独立 key 避免与 login/setAuth 手动写入的 token/user 键冲突。
+  persist: {
+    key: 'user-auth',
+    storage: sessionStorage,
+    pick: ['token', 'user'],
+  },
 })
