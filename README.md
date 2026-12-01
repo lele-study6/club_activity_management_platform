@@ -80,3 +80,38 @@ npm run server    # 可选：启动 json-server（3001 端口），配置 VITE_A
 | `zhaohan` | 页面开发 B：活动列表 / 详情 / 发布 / 审核 / 报名 |
 | `wangting` | 移动端与 UI：移动端页面、Vant 组件、样式统一 |
 | `yin-619` | 状态与部署：Pinia 双仓库与持久化、hash 路由、项目文档 |
+
+## 部署说明
+
+本项目支持「本地开发双终端」与「生产单端口部署」两种模式。
+
+### 本地开发
+
+两个终端分别运行：
+
+```bash
+npm run server   # json-server，3001 端口，提供 /api 数据
+npm run dev      # Vite 前端，5173 端口
+```
+
+`.env.development` 指向 `http://localhost:3001`，本地开发保持原样。
+
+### 生产部署
+
+```bash
+npm install
+npm run build    # 生成 dist
+npm start        # node server.js，单端口同时提供前端与 /api
+```
+
+`server.js` 在同一个 Node 进程中托管 `dist` 静态文件与 `/api/*` 接口，监听 `PORT` 环境变量（未配置时默认 3001）并绑定 `0.0.0.0`。`.env.production` 中 `VITE_API_BASE` 留空，前端用相对路径请求同源接口，线上和本地都能跑。
+
+部署平台配置：Build command 为 `npm install && npm run build`，Start command 为 `npm start`，端口由平台通过 `PORT` 注入。
+
+### 演示账号
+
+沿用 `src/mock/demoData.js`，在 PC 登录页选择身份登录（学生 `student` / 社团管理员 `club` / 系统管理员 `admin`）。
+
+### 在线链接
+
+（部署成功后填进去）
