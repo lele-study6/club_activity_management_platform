@@ -25,6 +25,16 @@ const showConsoleLink = computed(() => !isStudent.value && !isDetailPage.value)
 function onTabChange(index) {
   router.push(['/m/activities', '/m/student-activities', '/m/center'][index] || '/m/activities')
 }
+
+/** 主动切回 PC 版：写标记，之后手机访问 PC 路由不再自动弹回移动端 */
+function switchToPc() {
+  try {
+    localStorage.setItem('cap:force-pc', '1')
+  } catch {
+    /* 隐私模式下忽略 */
+  }
+  router.push('/dashboard')
+}
 </script>
 
 <template>
@@ -49,6 +59,8 @@ function onTabChange(index) {
       <van-icon name="arrow-left" />
       返回 {{ user.roleText }} 工作台
     </router-link>
+
+    <button class="phone-switch-pc" type="button" @click="switchToPc">切换 PC 版</button>
   </div>
 </template>
 
@@ -116,5 +128,21 @@ function onTabChange(index) {
   background: rgba(31, 42, 68, 0.86);
   border-radius: 30px;
   backdrop-filter: blur(6px);
+}
+
+/* 主动切回 PC 版：固定在右上角，不遮挡内容 */
+.phone-switch-pc {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  right: max(10px, calc((100vw - var(--cap-phone-w, 480px)) / 2 + 10px));
+  z-index: 80;
+  padding: 6px 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #4f7cff;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(79, 124, 255, 0.3);
+  border-radius: 20px;
+  cursor: pointer;
 }
 </style>
