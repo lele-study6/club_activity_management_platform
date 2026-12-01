@@ -342,33 +342,29 @@ button {
   }
 }
 
-/* ---------- 手机外壳 ---------- */
-.phone-shell {
-  position: relative;
-  width: 100%;
-  max-width: 520px;
-  min-height: 100vh;
-  margin: 0 auto;
-  background: #fff;
-  display: flex;
-  flex-direction: column;
-}
-
+/* ---------- 手机外壳（桌面端把 /m 页面收进一部手机里）----------
+   具体尺寸与边框样式定义在 layouts/MobileLayout.vue 的 scoped 样式里，
+   这里只保留 HTML 层的桌面端氛围底色，避免同一个类名两处定义互相打架。 */
 @media (min-width: 760px) {
   body {
     background:
       radial-gradient(1200px 600px at 50% -10%, #e8edfb 0%, transparent 70%),
       #f0f3fa;
   }
-
-  .phone-shell {
-    box-shadow:
-      0 0 0 1px rgba(31, 42, 68, 0.05),
-      0 26px 60px rgba(31, 42, 68, 0.14);
-  }
 }
 
-.phone-shell .page {
-  /* 78px 是 Tabbar 高度，再叠加全面屏安全区 */
-  padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+/* ---------- 手机壳内的 PC 组件适配 ----------
+   /m/student-activities 复用页面开发 A 的 StudentActivities.vue（该文件不归 UI 负责，
+   不改它的样式），这里只在窄屏 + 手机壳内收一下封面图尺寸，
+   避免 92px 的海报占位图被拉成半张卡片大。 */
+@media (max-width: 520px) {
+  .phone-shell .act-cover .poster {
+    width: 100%;
+    height: 100%;
+    border-radius: 10px;
+  }
+
+  .phone-shell .act-cover .poster__mark {
+    font-size: 14px;
+  }
 }

@@ -14,32 +14,32 @@ const roles = [
   { value: 'admin', label: '管理员' },
 ]
 
-/* 与组长 mock/db.js 的种子用户保持一致，改账号要两边一起改 */
+/* 与 mock/db.js、db.json 里的种子用户保持一致，改账号要两边一起改 */
 const demos = [
   {
     role: 'student',
     roleLabel: '学生',
     username: 'student',
-    password: '123456',
-    name: '张三 · 测试学生',
+    password: 'Student@123',
+    name: '林小棠 · 计算机学院',
   },
   {
     role: 'club',
     roleLabel: '社团管理员',
     username: 'club',
-    password: '123456',
-    name: '李四 · 计算机协会',
+    password: 'Club@12345',
+    name: '陈一舟 · 摄影社团',
   },
   {
     role: 'admin',
     roleLabel: '系统管理员',
     username: 'admin',
-    password: '123456',
-    name: '王五 · 系统管理员',
+    password: 'Admin@1234',
+    name: '王老师 · 校团委',
   },
 ]
 
-const form = reactive({ username: 'student', password: '123456' })
+const form = reactive({ username: 'student', password: 'Student@123' })
 const activeRole = ref('student')
 const submitting = ref(false)
 
@@ -162,9 +162,10 @@ async function onSubmit() {
   justify-content: center;
   padding: 32px 18px;
   overflow: hidden;
+  /* 与活动列表 / 个人中心顶部的蓝紫渐变同一色系，避免登录页是墨绿、进去变蓝紫的割裂感 */
   background:
-    radial-gradient(120% 80% at 110% 0%, rgba(226, 160, 60, 0.22), transparent 55%),
-    linear-gradient(160deg, #093f33 0%, #0a5a48 46%, #0f7a61 100%);
+    radial-gradient(120% 80% at 110% 0%, rgba(138, 107, 255, 0.32), transparent 55%),
+    linear-gradient(160deg, #24356e 0%, #3a63e0 48%, #4f7cff 100%);
 }
 
 .login__ring {
@@ -195,7 +196,7 @@ async function onSubmit() {
   padding: 26px 22px 22px;
   border-radius: 22px;
   background: #fff;
-  box-shadow: 0 30px 70px rgba(3, 27, 21, 0.34);
+  box-shadow: 0 30px 70px rgba(15, 24, 48, 0.34);
 }
 
 .login__brand {
@@ -246,7 +247,7 @@ async function onSubmit() {
   gap: 6px;
   padding: 4px;
   border-radius: 12px;
-  background: #f1f6f3;
+  background: #f1f4fc;
   margin-bottom: 16px;
 }
 
@@ -307,15 +308,15 @@ async function onSubmit() {
   padding: 9px 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #fbfdfc;
+  background: #fbfcff;
   cursor: pointer;
   text-align: left;
   transition: border-color 0.18s ease, background 0.18s ease;
 }
 
 .demo:hover {
-  border-color: #bfded3;
-  background: #f4faf7;
+  border-color: #c3d3ff;
+  background: #f4f8ff;
 }
 
 .demo__role {

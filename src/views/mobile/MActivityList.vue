@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { showFailToast } from 'vant'
 import ActivityCard from '@/components/pc/ActivityCard.vue'
@@ -15,7 +15,7 @@ const tabs = [
   { name: 'all', title: '全部' },
   { name: 'enrolling', title: '报名中' },
   { name: 'ongoing', title: '进行中' },
-  { name: 'ended', title: '已结束' },
+  { name: 'finished', title: '已结束' },
 ]
 
 const tab = ref('all')
@@ -23,11 +23,30 @@ const keyword = ref('')
 const items = ref([])
 const loading = ref(false)
 const finished = ref(false)
+const refreshing = ref(false)
 const page = ref(1)
 const pageSize = 10
 const summary = ref({ total: 0, enrolling: 0, ongoing: 0 })
 
+/** 翻页请求进行中又来了新的筛选条件：先记下来，等当前请求结束再补一次 */
+let reloadPending = false
+/** 搜索防抖计时器，连续输入时不反复打接口 */
+let keywordTimer = null
+
+function reload() {
+  // 请求还没回来就改了筛选条件：记下来，等这次回来再补一次，避免并发把列表拼乱
+  if (loading.value) {
+    reloadPending = true
+    return
+  }
+  page.value = 1
+  items.value = []
+  finished.value = false
+  onLoad()
+}
+
 async function onLoad() {
+  // van-list 在滚动时也会调用本方法，加载中直接忽略，不覆盖上面的 reloadPending
   if (loading.value) return
   loading.value = true
   try {
@@ -46,22 +65,50 @@ async function onLoad() {
     finished.value = true
   } finally {
     loading.value = false
+    // 下拉刷新转圈等这次请求真正结束再收起来
+    refreshing.value = false
+    if (reloadPending) {
+      reloadPending = false
+      reload()
+    }
   }
 }
 
-function reload() {
-  page.value = 1
-  items.value = []
-  finished.value = false
-  onLoad()
+/** 下拉刷新：回到第一页重新拉取，并顺手刷新顶部统计 */
+async function onRefresh() {
+  await refreshSummary()
+  reload()
 }
 
+async function refreshSummary() {
+  try {
+    summary.value = await activitySummary({ onlyPassed: onlyPassed.value })
+  } catch {
+    // 统计失败不影响列表本身
+  }
+}
+
+/** 切换状态页签：直接重查 */
+watch(tab, () => {
+  clearTimeout(keywordTimer)
+  reload()
+})
+
+/**
+ * 搜索关键词变化：300ms 防抖后重置分页再查。
+ * 输入框的 @search / @clear 不再单独绑定，统一走这里，避免回车时重复请求。
+ */
+watch(keyword, () => {
+  clearTimeout(keywordTimer)
+  keywordTimer = setTimeout(reload, 300)
+})
+
 function goDetail(activity) {
-  router.push(`/activity/${activity.id}`)
+  router.push(`/m/activity/${activity.id}`)
 }
 
 onMounted(async () => {
-  summary.value = await activitySummary({ onlyPassed: onlyPassed.value })
+  await refreshSummary()
   onLoad()
 })
 </script>
@@ -95,8 +142,6 @@ onMounted(async () => {
         shape="round"
         placeholder="搜索活动 / 社团 / 地点"
         background="transparent"
-        @search="reload"
-        @clear="reload"
       />
       <van-tabs
         v-model:active="tab"
@@ -104,28 +149,35 @@ onMounted(async () => {
         :line-width="20"
         color="#4f7cff"
         title-active-color="#1f2733"
-        @change="reload"
       >
         <van-tab v-for="item in tabs" :key="item.name" :name="item.name" :title="item.title" />
       </van-tabs>
     </div>
 
     <div class="list">
-      <van-list
-        v-model:loading="loading"
-        :finished="finished"
-        :immediate-check="false"
-        finished-text="已经到底啦"
-        @load="onLoad"
-      >
-        <ActivityCard v-for="activity in items" :key="activity.id" :activity="activity" @open="goDetail" />
-      </van-list>
+      <!-- 下拉刷新：重置分页重新拉取，顶部统计一起更新 -->
+      <van-pull-refresh v-model="refreshing" success-text="已刷新" @refresh="onRefresh">
+        <van-list
+          v-model:loading="loading"
+          :finished="finished"
+          :immediate-check="false"
+          finished-text="已经到底啦"
+          @load="onLoad"
+        >
+          <ActivityCard
+            v-for="activity in items"
+            :key="activity.id"
+            :activity="activity"
+            @open="goDetail"
+          />
+        </van-list>
 
-      <van-empty
-        v-if="!loading && !items.length"
-        image="search"
-        description="没有找到符合条件的活动，换个关键词试试"
-      />
+        <van-empty
+          v-if="!loading && !items.length"
+          image="search"
+          description="没有找到符合条件的活动，换个关键词试试"
+        />
+      </van-pull-refresh>
     </div>
   </div>
 </template>

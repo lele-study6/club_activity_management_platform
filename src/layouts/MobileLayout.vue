@@ -28,7 +28,7 @@ function onTabChange(index) {
 </script>
 
 <template>
-  <div class="phone-shell">
+  <div class="phone-shell" :class="{ 'phone-shell--tabbar': showTabbar }">
     <router-view />
 
     <div v-if="showTabbar" class="phone-tabbar">
@@ -53,13 +53,47 @@ function onTabChange(index) {
 </template>
 
 <style scoped>
+/* 手机壳容器：桌面端居中呈现一部手机，真机上铺满整屏 */
+.phone-shell {
+  position: relative;
+  width: 100%;
+  max-width: var(--cap-phone-w, 480px);
+  min-height: 100vh;
+  margin: 0 auto;
+  background: var(--bg);
+  overflow-x: hidden;
+}
+
+/* Tabbar 是 fixed 定位，只有壳里真的渲染了 Tabbar 时才给内容留出底部空间；
+   详情页隐藏 Tabbar、改用固定报名条，这里不留白，避免底部多出一截空白。 */
+.phone-shell--tabbar :deep(.page) {
+  padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 760px) {
+  .phone-shell {
+    min-height: 100vh;
+    box-shadow:
+      0 0 0 1px rgba(31, 42, 68, 0.05),
+      0 26px 60px rgba(31, 42, 68, 0.14);
+  }
+}
+
+/* 真机：不要边框和投影，直接铺满 */
+@media (max-width: 520px) {
+  .phone-shell {
+    max-width: 100%;
+    box-shadow: none;
+  }
+}
+
 .phone-tabbar {
   position: fixed;
   left: 50%;
   bottom: 0;
   transform: translateX(-50%);
   width: 100%;
-  max-width: 520px;
+  max-width: var(--cap-phone-w, 480px);
   z-index: 60;
   /* 全面屏底部安全区，避免 Tabbar 压在系统手势条上 */
   padding-bottom: env(safe-area-inset-bottom, 0px);

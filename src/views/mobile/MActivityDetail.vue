@@ -41,7 +41,7 @@ const percentage = computed(() => {
 const seatsNote = computed(() => {
   const current = activity.value
   if (!current) return ''
-  if (current.status === 'ended') return '活动已结束'
+  if (current.status === 'finished') return '活动已结束'
   if (current.enrollCount >= current.capacity) return '名额已满，无法继续报名'
   return `还剩 ${current.seatsLeft} 个名额`
 })
@@ -63,13 +63,16 @@ const canViewEnrolls = computed(() => {
   const current = activity.value
   if (!current) return false
   if (user.role === 'admin') return true
-  if (user.role === 'club' && current.clubId === user.clubId) return true
+  // clubId 在 user.user 上（store 的 getters 没有暴露 clubId，之前写成 user.clubId 恒为 undefined）
+  if (user.role === 'club' && current.clubId === user.user?.clubId) return true
   return false
 })
 
 function goBack() {
+  // 详情页是下钻页，回退到列表；用路由跳转而不是拼 /activities（PC 页面），
+  // 保证返回后仍在移动端壳里
   if (window.history.length > 1) router.back()
-  else router.push('/activities')
+  else router.push('/m/activities')
 }
 
 async function onEnroll() {
@@ -146,7 +149,7 @@ onMounted(load)
 
     <div v-else-if="!activity" class="detail__empty">
       <van-empty description="活动不存在或已被删除" />
-      <van-button type="primary" round @click="router.push('/activities')">返回活动列表</van-button>
+      <van-button type="primary" round @click="router.push('/m/activities')">返回活动列表</van-button>
     </div>
 
     <template v-else>
@@ -282,6 +285,12 @@ onMounted(load)
 </template>
 
 <style scoped>
+/* 详情页整页铺白：手机壳底色是浅灰，内容不足一屏时底部会露出一条灰边 */
+.page--detail {
+  min-height: 100vh;
+  background: var(--card);
+}
+
 .detail__loading,
 .detail__empty {
   display: flex;
@@ -312,7 +321,9 @@ onMounted(load)
 }
 
 .detail__body {
+  /* 手机壳底色是浅灰，内容区铺白，报名进度条 / 分隔线才不会陷在灰底里 */
   padding: 16px 16px 8px;
+  background: var(--card);
 }
 
 .detail__title {
@@ -540,7 +551,8 @@ onMounted(load)
   bottom: 0;
   transform: translateX(-50%);
   width: 100%;
-  max-width: 520px;
+  /* 与手机壳同宽，桌面端才不会出现底栏比壳宽一截 */
+  max-width: var(--cap-phone-w, 480px);
   display: flex;
   gap: 10px;
   padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
@@ -563,10 +575,5 @@ onMounted(load)
 @media (max-width: 375px) {
   .detail__title { font-size: 19px; }
   .detail__bar { padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); gap: 8px; }
-}
-
-/* 大屏手机：底栏按钮别拉太长 */
-@media (min-width: 430px) {
-  .detail__bar { max-width: 480px; margin: 0 auto; }
 }
 </style>

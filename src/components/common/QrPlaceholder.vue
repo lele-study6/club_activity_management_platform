@@ -1,11 +1,10 @@
-<script setup>
-import { computed } from 'vue'
-
-const props = defineProps({
-  value: { type: String, default: 'club-checkin-code' },
-  size: { type: Number, default: 21 },
-})
-
+<script>
+/**
+ * 二维码占位图 —— 选项式 API 写法（Options API）
+ *
+ * 与 PosterPlaceholder 一起作为“两种 API 风格都用过”的实证。
+ * 点阵由 value 字符串派生，保持同样的伪随机算法；对外 props（value / size）不变。
+ */
 function hashString(str) {
   let hash = 2166136261
   for (let i = 0; i < str.length; i += 1) {
@@ -26,39 +25,47 @@ function mulberry32(seed) {
   }
 }
 
-/** 根据字符串生成稳定的伪二维码点阵（纯展示占位，不可扫描） */
-const cells = computed(() => {
-  const n = props.size
-  const random = mulberry32(hashString(props.value))
-  const grid = Array.from({ length: n }, () => Array(n).fill(0))
+export default {
+  name: 'QrPlaceholder',
+  props: {
+    value: { type: String, default: 'club-checkin-code' },
+    size: { type: Number, default: 21 },
+  },
+  computed: {
+    /** 根据字符串生成稳定的伪二维码点阵（纯展示占位，不可扫描） */
+    cells() {
+      const n = this.size
+      const random = mulberry32(hashString(this.value))
+      const grid = Array.from({ length: n }, () => Array(n).fill(0))
 
-  const drawFinder = (row, col) => {
-    for (let r = 0; r < 7; r += 1) {
-      for (let c = 0; c < 7; c += 1) {
-        const edge = r === 0 || r === 6 || c === 0 || c === 6
-        const core = r >= 2 && r <= 4 && c >= 2 && c <= 4
-        grid[row + r][col + c] = edge || core ? 1 : 0
+      const drawFinder = (row, col) => {
+        for (let r = 0; r < 7; r += 1) {
+          for (let c = 0; c < 7; c += 1) {
+            const edge = r === 0 || r === 6 || c === 0 || c === 6
+            const core = r >= 2 && r <= 4 && c >= 2 && c <= 4
+            grid[row + r][col + c] = edge || core ? 1 : 0
+          }
+        }
       }
-    }
-  }
 
-  drawFinder(0, 0)
-  drawFinder(0, n - 7)
-  drawFinder(n - 7, 0)
+      drawFinder(0, 0)
+      drawFinder(0, n - 7)
+      drawFinder(n - 7, 0)
 
-  for (let r = 0; r < n; r += 1) {
-    for (let c = 0; c < n; c += 1) {
-      const nearFinder =
-        (r < 8 && c < 8) || (r < 8 && c >= n - 8) || (r >= n - 8 && c < 8)
-      if (nearFinder) continue
-      grid[r][c] = random() > 0.54 ? 1 : 0
-    }
-  }
+      for (let r = 0; r < n; r += 1) {
+        for (let c = 0; c < n; c += 1) {
+          const nearFinder = (r < 8 && c < 8) || (r < 8 && c >= n - 8) || (r >= n - 8 && c < 8)
+          if (nearFinder) continue
+          grid[r][c] = random() > 0.54 ? 1 : 0
+        }
+      }
 
-  return grid.flatMap((row, r) =>
-    row.map((value, c) => ({ key: `${r}-${c}`, on: value === 1 })),
-  )
-})
+      return grid.flatMap((row, r) =>
+        row.map((cell, c) => ({ key: `${r}-${c}`, on: cell === 1 })),
+      )
+    },
+  },
+}
 </script>
 
 <template>
