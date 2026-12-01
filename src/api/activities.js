@@ -1,11 +1,17 @@
 /**
- * 移动端专用适配层（临时）
+ * 移动端视图模型层（只做字段整形，不再翻译状态词）
  *
- * 为什么需要它：组长版接口返回的是 signup/ongoing/ended 词表 + 扁平的
- * clubName / enrolledCount / remain 字段，而移动端页面沿用的是
- * enrolling 词表 + club{name} / enrollCount / seatsLeft 结构。
- * 这里只做“翻译”，不改变任何接口语义；等接口组把契约统一成一套后，
- * 本文件整体删除，三个移动端页面直接改成 import from '@/api' 即可。
+ * 状态词表已经由接口与数据组统一：activity.status 只会有
+ * pending / rejected / enrolling / ongoing / finished 五个值，
+ * 旧数据的 signup、ended 由 utils/constants.js 的 normalizeStatus 兜底。
+ * 所以这里**删掉了原来自己维护的 STATUS_IN / STATUS_OUT 映射**，
+ * 不再出现“同一套状态两种词”的隐患。
+ *
+ * 仍然保留这一层的原因：接口返回的是扁平字段（clubName / enrolledCount /
+ * remain / date + startTime），而移动端页面与公共卡片按 club{name, short} /
+ * enrollCount / seatsLeft / date 组合 / enrolled 这套视图模型渲染。
+ * 页面开发 A 的 Dashboard.vue 也还在用本文件的 activitySummary，
+ * 等 PC 端页面同样迁到 '@/api' 直连后，本文件可整体删除。
  */
 import {
   getActivities as apiGetActivities,
@@ -17,19 +23,9 @@ import {
   cancelEnroll as apiCancelEnroll,
   getActivityEnrolls as apiGetActivityEnrolls,
 } from './index'
+import { normalizeStatus } from '@/utils/constants'
 
-/** 移动端状态词 → 后端状态词 */
-const STATUS_IN = { enrolling: 'signup' }
-
-/** 后端状态词 → 移动端状态词 */
-const STATUS_OUT = {
-  signup: 'enrolling',
-  ongoing: 'ongoing',
-  ended: 'ended',
-  pending: 'pending',
-  rejected: 'rejected',
-}
-
+/** 接口扁平字段 → 移动端视图模型 */
 function normalize(activity, myEnroll) {
   if (!activity) return null
   const enrollCount = activity.enrolledCount ?? 0
@@ -39,7 +35,7 @@ function normalize(activity, myEnroll) {
       name: activity.clubName || '校园社团',
       short: (activity.clubName || '社团').slice(0, 2),
     },
-    status: STATUS_OUT[activity.status] || activity.status,
+    status: normalizeStatus(activity.status),
     // 后端把日期和时刻拆成 date + startTime，页面按一个 datetime 用
     date: activity.startTime ? `${activity.date} ${activity.startTime}` : activity.date,
     enrollCount,
@@ -60,6 +56,10 @@ async function myEnrollMap() {
   }
 }
 
+/** 待审核 / 已驳回的活动不对学生与社团预览 */
+const isPassed = (activity) =>
+  !['pending', 'rejected'].includes(normalizeStatus(activity.status))
+
 /**
  * 活动列表：后端一次返回全量，分页在前端切（只有 10 条种子数据，够用）
  * @returns {{ list: object[], hasMore: boolean, total: number }}
@@ -71,14 +71,13 @@ export async function listActivities({
   page = 1,
   pageSize = 10,
 } = {}) {
-  const params = { status: STATUS_IN[status] || status }
+  const params = {}
+  if (status && status !== 'all') params.status = normalizeStatus(status)
   if (keyword) params.keyword = keyword
 
   let raw = (await apiGetActivities(params)) || []
   // onlyPassed：只保留已过审的活动（管理员预览全量时传 false）
-  if (onlyPassed) {
-    raw = raw.filter((a) => !['pending', 'rejected'].includes(a.status))
-  }
+  if (onlyPassed) raw = raw.filter(isPassed)
 
   const enrolls = await myEnrollMap()
   const all = raw.map((a) => normalize(a, enrolls[a.id]))
@@ -88,17 +87,20 @@ export async function listActivities({
   return { list, hasMore: start + list.length < all.length, total: all.length }
 }
 
-/** 列表页顶部三个数字 */
+/** 列表页顶部三个数字（键名保持不变，Dashboard 也在用） */
 export async function activitySummary({ onlyPassed = true } = {}) {
   let raw = (await apiGetActivities({ status: 'all' })) || []
-  if (onlyPassed) {
-    raw = raw.filter((a) => !['pending', 'rejected'].includes(a.status))
-  }
-  return {
-    total: raw.length,
-    enrolling: raw.filter((a) => a.status === 'signup').length,
-    ongoing: raw.filter((a) => a.status === 'ongoing').length,
-  }
+  if (onlyPassed) raw = raw.filter(isPassed)
+  const counts = raw.reduce(
+    (acc, a) => {
+      const status = normalizeStatus(a.status)
+      if (status === 'enrolling') acc.enrolling += 1
+      if (status === 'ongoing') acc.ongoing += 1
+      return acc
+    },
+    { enrolling: 0, ongoing: 0 },
+  )
+  return { total: raw.length, ...counts }
 }
 
 /** 详情：userId 参数在组长版接口里不需要，保留形参只是为了页面不用改 */

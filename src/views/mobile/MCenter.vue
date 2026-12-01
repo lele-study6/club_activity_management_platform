@@ -22,7 +22,8 @@ const displayName = computed(() => user.user?.name || '同学')
 const avatarText = computed(() => displayName.value.slice(0, 1))
 const subLine = computed(() => {
   const parts = [user.roleText]
-  if (user.user?.studentNo) parts.push(`学号 ${user.user.studentNo}`)
+  const detail = user.user?.studentNo || user.user?.college
+  if (detail) parts.push(user.user?.studentNo ? `学号 ${user.user.studentNo}` : detail)
   return parts.join(' · ')
 })
 

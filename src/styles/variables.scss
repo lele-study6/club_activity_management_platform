@@ -48,6 +48,11 @@ $font-md: 15px;
 $font-lg: 17px;
 $font-title: 20px;
 
+/* ---------- 移动端手机壳宽度 ----------
+   手机壳、Tabbar、详情页底部操作条都读这一个值，
+   否则桌面端会出现“壳比底栏窄”的错位。 */
+$phone-width: 480px;
+
 /* ---------- 输出成 CSS 变量 ----------
    前缀 --cap-* 是本项目自己的命名空间，避免和 Vant（--van-*）、
    Element Plus（--el-*）撞名。global.scss 里的 --brand 等短名
@@ -74,4 +79,5 @@ $font-title: 20px;
   --cap-space-lg: #{$space-lg};
   --cap-font-sm: #{$font-sm};
   --cap-font-md: #{$font-md};
+  --cap-phone-w: #{$phone-width};
 }

@@ -1,28 +1,41 @@
-<script setup>
-import { computed } from 'vue'
-
-const props = defineProps({
-  title: { type: String, default: '活动海报' },
-  clubName: { type: String, default: '校园社团' },
-  seed: { type: [String, Number], default: 'club' },
-  variant: { type: String, default: 'hero' }, // hero | thumb
-})
-
-/** 由活动 id 派生稳定色相（214~260 的蓝紫区间，与登录页渐变同一色系） */
-const hue = computed(() => {
-  const str = String(props.seed)
-  let hash = 0
-  for (let i = 0; i < str.length; i += 1) hash = (hash * 33 + str.charCodeAt(i)) % 360
-  return 214 + (hash % 46)
-})
-
-const style = computed(() => ({
-  '--ph-1': `hsl(${hue.value} 58% 22%)`,
-  '--ph-2': `hsl(${hue.value} 64% 36%)`,
-  '--ph-3': `hsl(${hue.value + 12} 70% 54%)`,
-}))
-
-const mark = computed(() => (props.clubName || props.title || '社团').slice(0, 2))
+<script>
+/**
+ * 海报占位图 —— 选项式 API 写法（Options API）
+ *
+ * 题册 T1 要求项目里组合式 API 与选项式 API 都要有实证，
+ * 这个组件只由 props 派生三个 computed，逻辑极简，
+ * 改成选项式最安全：对外的 props 名（title / clubName / seed / variant）
+ * 与模板、样式都没变，调用方无需改动。
+ */
+export default {
+  name: 'PosterPlaceholder',
+  props: {
+    title: { type: String, default: '活动海报' },
+    clubName: { type: String, default: '校园社团' },
+    seed: { type: [String, Number], default: 'club' },
+    /** hero 详情页大图 | thumb 列表缩略图 */
+    variant: { type: String, default: 'hero' },
+  },
+  computed: {
+    /** 由活动 id 派生稳定色相（214~260 的蓝紫区间，与登录页渐变同一色系） */
+    hue() {
+      const str = String(this.seed)
+      let hash = 0
+      for (let i = 0; i < str.length; i += 1) hash = (hash * 33 + str.charCodeAt(i)) % 360
+      return 214 + (hash % 46)
+    },
+    style() {
+      return {
+        '--ph-1': `hsl(${this.hue} 58% 22%)`,
+        '--ph-2': `hsl(${this.hue} 64% 36%)`,
+        '--ph-3': `hsl(${this.hue + 12} 70% 54%)`,
+      }
+    },
+    mark() {
+      return (this.clubName || this.title || '社团').slice(0, 2)
+    },
+  },
+}
 </script>
 
 <template>

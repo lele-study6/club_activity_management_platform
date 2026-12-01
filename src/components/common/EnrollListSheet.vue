@@ -19,13 +19,28 @@ const visible = computed({
 const rows = ref([])
 const loading = ref(false)
 
+/**
+ * 接口 /api/enrolls?activityId= 返回的是 { activity, list }，
+ * 名单项字段是 userName / studentNo，这里统一整成表格要用的 name / studentNo。
+ */
+function normalizeRows(res) {
+  const list = Array.isArray(res) ? res : res?.list || []
+  return list.map((item) => ({
+    id: item.id,
+    index: item.index,
+    name: item.userName || item.name || '-',
+    studentNo: item.studentNo || '-',
+    time: item.time,
+  }))
+}
+
 watch(
   [() => props.show, () => props.activity?.id],
   async ([show, id]) => {
     if (!show || !id) return
     loading.value = true
     try {
-      rows.value = await listActivityEnrolls(id)
+      rows.value = normalizeRows(await listActivityEnrolls(id))
     } catch (err) {
       showFailToast(err.message || '名单加载失败')
       rows.value = []
@@ -41,8 +56,8 @@ function exportCsv() {
     showFailToast('暂无可导出的报名记录')
     return
   }
-  const header = ['序号', '姓名', '学号', '院系', '报名时间']
-  const body = rows.value.map((r) => [r.index, r.name, r.studentNo, r.dept, formatDateTime(r.time)])
+  const header = ['序号', '姓名', '学号', '报名时间']
+  const body = rows.value.map((r) => [r.index, r.name, r.studentNo, formatDateTime(r.time)])
   downloadCsv(`报名名单-${props.activity.title}-${formatDate(new Date())}.csv`, [header, ...body])
 }
 </script>
@@ -80,9 +95,10 @@ function exportCsv() {
             <div class="enroll-row__main">
               <p class="enroll-row__name">
                 {{ row.name }}
-                <span class="enroll-row__no">{{ row.studentNo }}</span>
+                <span v-if="row.studentNo && row.studentNo !== '-'" class="enroll-row__no">
+                  {{ row.studentNo }}
+                </span>
               </p>
-              <p class="enroll-row__dept">{{ row.dept }}</p>
             </div>
             <span class="enroll-row__time">{{ timeAgo(row.time) }}</span>
           </div>
@@ -206,15 +222,6 @@ function exportCsv() {
   font-size: 11px;
   font-weight: 400;
   color: var(--ink-3);
-}
-
-.enroll-row__dept {
-  margin-top: 2px;
-  font-size: 11px;
-  color: var(--ink-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .enroll-row__time {

@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { statusMeta, ACTIVITY_STATUS_MAP, ENROLL_STATUS_MAP } from '@/utils/constants'
+import { normalizeStatus, statusMeta, ACTIVITY_STATUS_MAP, ENROLL_STATUS_MAP } from '@/utils/constants'
 
 const props = defineProps({
   status: { type: String, default: '' },
@@ -18,18 +18,22 @@ const isMobile = computed(() =>
   props.mode ? props.mode === 'mobile' : route.path.startsWith('/m')
 )
 
-/** 兼容三套状态词表：组长的 STATUS_MAP、页面 A 的 ACTIVITY/ENROLL MAP、移动端别名 */
-const BACK_TO_SHARED = { enrolling: 'signup', finished: 'ended', enrolling_: 'signup' }
-
+/**
+ * 状态词表已统一成 enrolling / ongoing / finished（+ pending / rejected），
+ * 旧数据里的 signup、ended 由 normalizeStatus 归一后再查表，
+ * 不再各页面自己维护一套“反查映射”。
+ */
 const info = computed(() => {
+  const status = normalizeStatus(props.status)
+
   if (props.source === 'enroll') {
-    const m = ENROLL_STATUS_MAP[props.status]
+    const m = ENROLL_STATUS_MAP[status]
     if (m) return { text: m.label, type: m.tagType || 'info' }
   }
-  const m = ACTIVITY_STATUS_MAP[props.status]
+  const m = ACTIVITY_STATUS_MAP[status]
   if (m) return { text: m.label, type: m.tagType || 'primary' }
 
-  const meta = statusMeta(BACK_TO_SHARED[props.status] || props.status)
+  const meta = statusMeta(status)
   return { text: meta.text, type: meta.type }
 })
 
