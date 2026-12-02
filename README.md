@@ -46,7 +46,7 @@ npm run server    # 可选：启动 json-server（3001 端口），配置 VITE_A
 - **个人中心**：我的资料、我的报名、我的社团、我的收藏、我的积分
 - **公告中心**：管理员发布 / 编辑，所有登录用户可查看
 - **用户管理**：系统管理员全局管理用户
-- **移动端**：登录、活动列表、学生活动入口、活动详情、个人中心
+- **移动端**：登录、活动列表、活动详情、个人中心
 
 ## 目录结构
 
@@ -114,4 +114,4 @@ npm start        # node server.js，单端口同时提供前端与 /api
 
 ### 在线链接
 
-https://club-activity-platform-17920.app.workbuddy.host/?sharecode=WLLQNKZUIF
+https://club-activity-platform-85866.app.workbuddy.host/?sharecode=MT4BIEY2EW
