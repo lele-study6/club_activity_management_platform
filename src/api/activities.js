@@ -50,7 +50,8 @@ function normalize(activity, myEnroll) {
 async function myEnrollMap() {
   try {
     const list = await apiGetMyEnrolls()
-    return Object.fromEntries((list || []).map((e) => [e.activityId, e]))
+    // 历史数据里 activityId 可能是字符串，统一按数字建索引，避免已报名状态丢失
+    return Object.fromEntries((list || []).map((e) => [Number(e.activityId), e]))
   } catch {
     return {}
   }
@@ -118,7 +119,7 @@ export async function enroll(activityId, _userId) {
 /** 取消报名：组长版按“报名记录 id”删除，这里先用活动 id 换出记录 id */
 export async function cancelEnroll(activityId, _userId) {
   const list = (await apiGetMyEnrolls()) || []
-  const record = list.find((e) => e.activityId === Number(activityId))
+  const record = list.find((e) => Number(e.activityId) === Number(activityId))
   if (!record) throw new Error('没有找到你的报名记录')
   return apiCancelEnroll(record.id)
 }

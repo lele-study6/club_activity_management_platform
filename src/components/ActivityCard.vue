@@ -3,12 +3,14 @@ import { computed } from 'vue'
 import PosterPlaceholder from '@/components/common/PosterPlaceholder.vue'
 import StatusTag from '@/components/common/StatusTag.vue'
 import { formatActivityTime } from '@/utils/format'
+import { useFavoritesStore } from '@/stores/favorites'
 
 const props = defineProps({
   activity: { type: Object, required: true },
 })
 
 defineEmits(['open'])
+const favorites = useFavoritesStore()
 
 /**
  * 数据形状兼容：
@@ -33,6 +35,15 @@ const timeText = computed(() => {
 
 <template>
   <article class="act-card" @click="$emit('open', activity)">
+    <button
+      type="button"
+      class="fav-btn"
+      :class="{ active: favorites.isFavorite(activity.id) }"
+      :title="favorites.isFavorite(activity.id) ? '取消收藏' : '收藏活动'"
+      @click.stop="favorites.toggle(activity)"
+    >
+      {{ favorites.isFavorite(activity.id) ? '★' : '☆' }}
+    </button>
     <img v-if="activity.poster" :src="activity.poster" :alt="activity.title" class="act-card__poster" />
     <PosterPlaceholder
       v-else
@@ -72,6 +83,7 @@ const timeText = computed(() => {
 
 <style scoped>
 .act-card {
+  position: relative;
   display: flex;
   gap: 12px;
   padding: 12px;
@@ -82,6 +94,26 @@ const timeText = computed(() => {
   cursor: pointer;
   transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
+.fav-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  line-height: 1;
+  color: #98a2b3;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: color 0.18s ease, transform 0.18s ease;
+}
+.fav-btn:hover { color: #f5a623; transform: scale(1.08); }
+.fav-btn.active { color: #f5a623; border-color: #f5d9a0; }
 .act-card__poster { width: 92px; height: 92px; border-radius: 12px; object-fit: cover; flex: none; }
 .act-card:active { transform: scale(0.985); }
 .act-card:hover { border-color: #cfe0d8; box-shadow: var(--shadow-md); }

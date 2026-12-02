@@ -105,3 +105,6 @@ export const ACCOUNT_LABEL = {
 
 // 未上传海报时使用的默认海报图
 export const DEFAULT_POSTER = '/default-poster.svg'
+
+/** 内置演示活动在详情页使用的虚拟 id 起点，避开接口里的真实数字 id */
+export const DEMO_ACTIVITY_ID_START = 900001

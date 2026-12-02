@@ -147,6 +147,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
+import { useFavoritesStore } from '@/stores/favorites'
 import StatusTag from '@/components/common/StatusTag.vue'
 import { greetingByHour, formatDateTime } from '@/utils/format'
 import { activitySummary, listMyEnrolls } from '@/api/activities'
@@ -155,6 +156,7 @@ import { BANNERS, RECOMMEND_ACTIVITIES, readNotices, MY_ENROLLS, MY_CLUBS, MY_FA
 
 const router = useRouter()
 const userStore = useUserStore()
+const favoritesStore = useFavoritesStore()
 const user = computed(() => userStore.user)
 
 const banners = BANNERS
@@ -242,7 +244,7 @@ const stats = computed(() => {
   return [
     { label: '我的报名', value: val('myEnrolls', MY_ENROLLS.length), icon: '📋', bg: '#eef4ff', path: '/center/enrolls' },
     { label: '我的社团', value: val(null, MY_CLUBS.length), icon: '🏠', bg: '#fff5e8', path: '/center/clubs' },
-    { label: '我的收藏', value: val(null, MY_FAVORITES.length), icon: '⭐', bg: '#ecf9f1', path: '/center/favorites' },
+    { label: '我的收藏', value: val(null, favoritesStore.count), icon: '⭐', bg: '#ecf9f1', path: '/center/favorites' },
     { label: '我的积分', value: val(null, MY_POINTS.total), icon: '🎖️', bg: '#fdeeee', path: '/center/points' }
   ]
 })

@@ -10,8 +10,12 @@
  */
 import request, { ApiError } from './request'
 import { notifyError } from './notify'
-import { findUser } from '@/mock/demoData'
-import { normalizeStatus, DEFAULT_POSTER } from '@/utils/constants'
+import { findUser, RECOMMEND_ACTIVITIES } from '@/mock/demoData'
+import {
+  normalizeStatus,
+  DEFAULT_POSTER,
+  DEMO_ACTIVITY_ID_START,
+} from '@/utils/constants'
 
 const API = '/api'
 
@@ -49,8 +53,12 @@ async function baseData() {
 /** 活动字段补全：社团名 / 已报名人数 / 剩余名额 / 当前用户是否已报名 */
 function enrichActivity(activity, user, enrolls = [], clubs = []) {
   if (!activity) return null
-  const club = clubs.find((c) => c.id === activity.clubId)
-  const mine = enrolls.filter((e) => e.activityId === activity.id)
+  // json-server / 历史种子数据可能把 id 存成字符串，统一按数值比较，
+  // 否则“已报名”会被误判成未报名（按钮仍显示立即报名）。
+  const activityId = Number(activity.id)
+  const userId = Number(user?.id)
+  const club = clubs.find((c) => Number(c.id) === Number(activity.clubId))
+  const mine = enrolls.filter((e) => Number(e.activityId) === activityId)
   const enrolledCount = mine.length
   return {
     ...activity,
@@ -58,7 +66,40 @@ function enrichActivity(activity, user, enrolls = [], clubs = []) {
     clubName: club ? club.name : '未知社团',
     enrolledCount,
     remain: Math.max(0, Number(activity.capacity || 0) - enrolledCount),
-    joined: !!(user && mine.some((e) => e.userId === user.id)),
+    joined: !!user && mine.some((e) => Number(e.userId) === userId),
+  }
+}
+
+/**
+ * 内置演示活动不在 json-server 里，按列表中的原始下标生成稳定虚拟 id。
+ * 这样演示活动与接口活动可以共用同一个详情页，不再走卡片弹窗。
+ */
+function findDemoActivity(id) {
+  const index = RECOMMEND_ACTIVITIES.findIndex(
+    (_a, i) => DEMO_ACTIVITY_ID_START + i === Number(id)
+  )
+  if (index < 0) return null
+  const a = RECOMMEND_ACTIVITIES[index]
+  const rawDate = String(a.date || '')
+  const [datePart, timePart] = rawDate.split(' ')
+  return {
+    id: DEMO_ACTIVITY_ID_START + index,
+    demo: true,
+    title: a.title,
+    clubName: a.clubName || '校园社团',
+    college: a.college || '校级活动',
+    date: datePart || rawDate,
+    startTime: a.startTime || timePart || '',
+    endTime: a.endTime || '',
+    place: a.place,
+    capacity: Number(a.capacity) || 0,
+    enrolledCount: Number(a.enrolled) || 0,
+    remain: Math.max(0, Number(a.capacity || 0) - Number(a.enrolled || 0)),
+    status: normalizeStatus(a.status),
+    poster: a.poster || DEFAULT_POSTER,
+    description: a.description || '演示活动，仅用于界面展示，暂不支持报名。',
+    createTime: a.createTime || '',
+    joined: false,
   }
 }
 
@@ -169,8 +210,11 @@ export async function getActivities(params = {}) {
 
 export async function getActivity(id) {
   const user = await currentUser()
+  // 内置演示活动走同一条详情页路由，只是数据取自本地演示集
+  const demo = findDemoActivity(id)
+  if (demo) return demo
   const { activities, enrolls, clubs } = await baseData()
-  const activity = activities.find((a) => a.id === Number(id))
+  const activity = activities.find((a) => Number(a.id) === Number(id))
   if (!activity) fail('活动不存在或已被删除')
   if (user?.role === 'student' && ['pending', 'rejected'].includes(activity.status)) {
     fail('该活动尚未发布')
@@ -277,6 +321,7 @@ export async function enroll(activityId) {
   const user = await currentUser()
   if (!user) fail('请先登录后再报名')
   if (user.role !== 'student') fail('仅学生可以报名活动')
+  if (findDemoActivity(activityId)) fail('演示活动仅用于界面展示，暂不支持报名')
 
   const activity = await request.get(`${API}/activities/${activityId}`, { silent: true })
   const enrolls = await request.get(`${API}/enrolls`, { silent: true })
@@ -295,10 +340,15 @@ export async function enroll(activityId) {
             : '该活动当前不在报名中'
     )
   }
-  if (list.some((e) => e.activityId === Number(activityId) && e.userId === user.id)) {
+  if (
+    list.some(
+      (e) =>
+        Number(e.activityId) === Number(activityId) && Number(e.userId) === Number(user.id)
+    )
+  ) {
     fail('您已报名该活动，请勿重复报名')
   }
-  const count = list.filter((e) => e.activityId === Number(activityId)).length
+  const count = list.filter((e) => Number(e.activityId) === Number(activityId)).length
   if (count >= Number(activity.capacity)) fail('报名人数已满，下次早点来哦')
 
   return request.post(`${API}/enrolls`, {
@@ -314,9 +364,9 @@ export async function getMyEnrolls() {
   if (!user) return []
   const { activities, enrolls, clubs } = await baseData()
   return enrolls
-    .filter((e) => e.userId === user.id)
+    .filter((e) => Number(e.userId) === Number(user.id))
     .map((e) => {
-      const activity = activities.find((a) => a.id === e.activityId)
+      const activity = activities.find((a) => Number(a.id) === Number(e.activityId))
       return activity
         ? { ...e, activity: enrichActivity(activity, user, enrolls, clubs) }
         : null
@@ -335,7 +385,7 @@ export async function getActivityEnrolls(activityId) {
     request.get(`${API}/clubs`, { silent: true }),
     request.get(`${API}/users`, { silent: true }),
   ])
-  const activity = activities.find((a) => a.id === Number(activityId))
+  const activity = activities.find((a) => Number(a.id) === Number(activityId))
   if (!activity) fail('活动不存在')
   if (user.role === 'student') fail('无权查看报名名单')
   if (user.role === 'club' && activity.clubId !== user.clubId) {
@@ -343,9 +393,9 @@ export async function getActivityEnrolls(activityId) {
   }
 
   const list = enrolls
-    .filter((e) => e.activityId === Number(activityId))
+    .filter((e) => Number(e.activityId) === Number(activityId))
     .map((e, index) => {
-      const enrolledUser = users.find((u) => u.id === e.userId)
+      const enrolledUser = users.find((u) => Number(u.id) === Number(e.userId))
       return {
         id: e.id,
         index: index + 1,
@@ -378,16 +428,16 @@ export async function getMyClubs() {
     request.get(`${API}/clubs`, { silent: true }),
     request.get(`${API}/activities`, { silent: true }),
   ])
-  const count = (id) => activities.filter((a) => a.clubId === id).length
+  const count = (id) => activities.filter((a) => Number(a.clubId) === Number(id)).length
 
   if (user.role === 'club') {
-    const club = clubs.find((c) => c.id === user.clubId)
+    const club = clubs.find((c) => Number(c.id) === Number(user.clubId))
     return club ? [{ ...club, relation: '我管理的社团', activityCount: count(club.id) }] : []
   }
   if (user.role === 'admin') {
     return clubs.map((c) => ({ ...c, relation: '平台全部社团', activityCount: count(c.id) }))
   }
   return clubs
-    .filter((c) => (user.clubIds || []).includes(c.id))
+    .filter((c) => (user.clubIds || []).some((id) => Number(id) === Number(c.id)))
     .map((c) => ({ ...c, relation: '已加入', activityCount: count(c.id) }))
 }

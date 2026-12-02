@@ -45,11 +45,20 @@
           <img v-if="item.poster" :src="item.poster" :alt="item.title" class="act-poster" />
           <PosterPlaceholder
             v-else
-            variant="thumb"
+            variant="hero"
             :title="item.title"
             :club-name="item.clubName"
             :seed="item.id"
           />
+          <button
+            type="button"
+            class="fav-btn"
+            :class="{ active: favorites.isFavorite(item.id) }"
+            :title="favorites.isFavorite(item.id) ? '取消收藏' : '收藏活动'"
+            @click.stop="favorites.toggle(item)"
+          >
+            {{ favorites.isFavorite(item.id) ? '★' : '☆' }}
+          </button>
         </div>
         <div class="act-body">
           <div class="act-top">
@@ -72,25 +81,6 @@
         </div>
       </el-card>
     </div>
-
-    <el-dialog v-model="detailVisible" :title="current?.title || '活动详情'" width="520px">
-      <template v-if="current">
-        <div class="detail-hero">
-          <img v-if="current.poster" :src="current.poster" :alt="current.title" />
-          <PosterPlaceholder
-            v-else
-            variant="hero"
-            :title="current.title"
-            :club-name="current.clubName"
-            :seed="current.id"
-          />
-        </div>
-        <p class="detail-line"><b>主办社团：</b>{{ current.clubName }}</p>
-        <p class="detail-line"><b>活动时间：</b>{{ current.date }}</p>
-        <p class="detail-line"><b>活动地点：</b>{{ current.place }}</p>
-        <p class="detail-line"><b>报名情况：</b>{{ current.enrolled }}/{{ current.capacity }} 人</p>
-      </template>
-    </el-dialog>
   </div>
 </template>
 
@@ -101,19 +91,24 @@ import { Search } from '@element-plus/icons-vue'
 import { getActivities } from '@/api'
 import StatusTag from '@/components/common/StatusTag.vue'
 import PosterPlaceholder from '@/components/common/PosterPlaceholder.vue'
+import { useFavoritesStore } from '@/stores/favorites'
 import { RECOMMEND_ACTIVITIES } from '@/mock/demoData'
 import { useFormKeys } from '@/composables/useFormKeys'
-import { STATUS_ALIAS } from '@/utils/constants'
+import {
+  STATUS_ALIAS,
+  DEFAULT_POSTER,
+  normalizeStatus,
+  DEMO_ACTIVITY_ID_START,
+} from '@/utils/constants'
 
 const router = useRouter()
+const favorites = useFavoritesStore()
 
 const all = ref([])
 const loading = ref(false)
 const keyword = ref('')
 const status = ref('all')
 const searchRef = ref()
-const detailVisible = ref(false)
-const current = ref(null)
 
 useFormKeys({
   refMap: { keyword: searchRef },
@@ -129,30 +124,32 @@ function normalizeApi(a) {
     id: a.id,
     title: a.title,
     clubName: a.clubName,
-    college: a.college || '',
+    college: a.college || '校级活动',
     date: a.date,
     place: a.place,
     capacity: a.capacity,
     enrolled: a.enrolledCount ?? a.enrolled ?? 0,
     // 统一词表 enrolling / ongoing / finished，旧数据 signup / ended 走别名兼容
-    status: STATUS_ALIAS[a.status] || a.status,
-    poster: a.poster || '',
+    status: normalizeStatus(a.status),
+    poster: a.poster || DEFAULT_POSTER,
   }
 }
 
-function normalizeDemo(a) {
+function normalizeDemo(a, index) {
   return {
     key: `demo-${a.activityId}`,
-    id: a.activityId,
+    // 演示活动用稳定虚拟 id，详情页才能按同一套路由取到本地演示数据
+    id: DEMO_ACTIVITY_ID_START + index,
     title: a.title,
     clubName: a.clubName,
-    college: '',
+    college: a.college || '校级活动',
     date: a.date,
     place: a.place,
     capacity: a.capacity,
     enrolled: a.enrolled,
-    status: a.status,
-    poster: '',
+    // 与接口数据保持同一套海报 / 状态 / 学院字段，避免列表出现两种卡片样式
+    status: normalizeStatus(a.status),
+    poster: a.poster || DEFAULT_POSTER,
     emoji: a.emoji,
   }
 }
@@ -166,10 +163,14 @@ async function load() {
       .filter((a) => !['pending', 'rejected'].includes(STATUS_ALIAS[a.status] || a.status))
       .map(normalizeApi)
     const titles = new Set(apiItems.map((a) => a.title))
-    const demoItems = RECOMMEND_ACTIVITIES.filter((a) => !titles.has(a.title)).map(normalizeDemo)
+    // 保留演示集里的原始下标，保证虚拟 id 与详情页的查找规则一致
+    const demoItems = RECOMMEND_ACTIVITIES
+      .map((a, index) => ({ a, index }))
+      .filter(({ a }) => !titles.has(a.title))
+      .map(({ a, index }) => normalizeDemo(a, index))
     all.value = [...apiItems, ...demoItems]
   } catch {
-    all.value = RECOMMEND_ACTIVITIES.map(normalizeDemo)
+    all.value = RECOMMEND_ACTIVITIES.map((a, index) => normalizeDemo(a, index))
   } finally {
     loading.value = false
   }
@@ -193,12 +194,8 @@ function apply() {
 }
 
 function openDetail(item) {
-  current.value = item
-  if (typeof item.id === 'number' || /^\d+$/.test(String(item.id))) {
-    router.push(`/activity/${item.id}`)
-  } else {
-    detailVisible.value = true
-  }
+  // 两类数据都走详情页，不再用弹窗展示演示活动
+  router.push(`/activity/${item.id}`)
 }
 
 onMounted(load)
@@ -285,6 +282,7 @@ onMounted(load)
   }
 }
 .act-cover {
+  position: relative;
   height: 100px;
   border-radius: 12px;
   overflow: hidden;
@@ -296,6 +294,26 @@ onMounted(load)
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.fav-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  line-height: 1;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: color 0.18s ease, transform 0.18s ease;
+  &:hover { color: #ffd166; transform: scale(1.08); }
+  &.active { color: #ffd166; border-color: #ffd166; }
 }
 .act-body {
   padding-top: 12px;

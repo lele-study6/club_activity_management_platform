@@ -8,12 +8,20 @@ import StatusTag from '@/components/common/StatusTag.vue'
 import EnrollListSheet from '@/components/common/EnrollListSheet.vue'
 import { cancelEnroll, enroll, getActivity } from '@/api/activities'
 import { useUserStore } from '@/stores/user'
+import { useFavoritesStore } from '@/stores/favorites'
 import { canEnroll } from '@/utils/mobile-helpers'
 import { formatDateTime, formatRange } from '@/utils/format'
 
 const route = useRoute()
 const router = useRouter()
 const user = useUserStore()
+const favorites = useFavoritesStore()
+const isFavorite = computed(() => favorites.isFavorite(activity.value?.id))
+
+function toggleFavorite() {
+  const added = favorites.toggle(activity.value)
+  showSuccessToast(added ? '已加入收藏' : '已取消收藏')
+}
 
 const activity = ref(null)
 const loading = ref(true)
@@ -165,7 +173,17 @@ onMounted(load)
       </div>
 
       <div class="detail__body">
-        <h1 class="detail__title">{{ activity.title }}</h1>
+        <h1 class="detail__title">
+          <span>{{ activity.title }}</span>
+          <button
+            type="button"
+            class="fav-btn"
+            :class="{ active: isFavorite }"
+            @click="toggleFavorite"
+          >
+            {{ isFavorite ? '★' : '☆' }}
+          </button>
+        </h1>
 
         <div class="detail__club">
           <span class="detail__club-mark">{{ activity.club?.short || '社团' }}</span>
@@ -327,11 +345,30 @@ onMounted(load)
 }
 
 .detail__title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
   font-size: 20px;
   font-weight: 700;
   line-height: 1.36;
   letter-spacing: -0.01em;
 }
+.fav-btn {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  line-height: 1;
+  color: #98a2b3;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.fav-btn.active { color: #f5a623; border-color: #f5d9a0; }
 
 .detail__club {
   display: flex;

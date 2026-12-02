@@ -1,10 +1,10 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   ElContainer, ElAside, ElHeader, ElMain, ElMenu, ElMenuItem,
   ElBreadcrumb, ElBreadcrumbItem, ElDropdown, ElDropdownMenu,
-  ElDropdownItem, ElAvatar, ElTag, ElButton, ElMessageBox,
+  ElDropdownItem, ElAvatar, ElTag, ElButton, ElMessageBox, ElDrawer,
 } from 'element-plus'
 import 'element-plus/dist/index.css'
 import { useUserStore } from '@/stores/user'
@@ -20,6 +20,30 @@ function toggleAside() {
   collapsed.value = !collapsed.value
   localStorage.setItem(COLLAPSE_KEY, collapsed.value ? '1' : '0')
 }
+
+/** 窄屏下侧边栏隐藏，改由抽屉承载同一套菜单 */
+const drawerVisible = ref(false)
+const isNarrow = ref(false)
+let mediaQuery
+
+function syncViewport(event) {
+  isNarrow.value = event.matches
+  if (!event.matches) drawerVisible.value = false
+}
+
+onMounted(() => {
+  if (typeof window === 'undefined' || !window.matchMedia) return
+  mediaQuery = window.matchMedia('(max-width: 960px)')
+  isNarrow.value = mediaQuery.matches
+  if (mediaQuery.addEventListener) mediaQuery.addEventListener('change', syncViewport)
+  else mediaQuery.addListener(syncViewport)
+})
+
+onBeforeUnmount(() => {
+  if (!mediaQuery) return
+  if (mediaQuery.removeEventListener) mediaQuery.removeEventListener('change', syncViewport)
+  else mediaQuery.removeListener(syncViewport)
+})
 
 /** 合并两条分支的菜单：通用入口 + 角色专属入口 */
 const menus = computed(() => {
@@ -67,7 +91,7 @@ function onCommand(cmd) {
 </script>
 
 <template>
-  <el-container class="pc-shell">
+  <el-container class="pc-shell" :class="{ 'pc-shell--narrow': isNarrow }">
     <el-aside :width="asideWidth" class="shell-aside" :class="{ collapsed }">
       <div class="brand">
         <span class="brand-dot" />
@@ -84,6 +108,9 @@ function onCommand(cmd) {
     <el-container>
       <el-header class="shell-header">
         <div class="header-left">
+          <el-button link type="primary" class="menu-btn" aria-label="打开菜单" @click="drawerVisible = true">
+            ☰
+          </el-button>
           <el-button link type="primary" class="collapse-btn" @click="toggleAside">
             {{ collapsed ? '»' : '«' }}
           </el-button>
@@ -114,6 +141,31 @@ function onCommand(cmd) {
         </div>
       </el-main>
     </el-container>
+
+    <el-drawer
+      v-model="drawerVisible"
+      direction="ltr"
+      size="240px"
+      :with-header="false"
+      class="shell-drawer"
+    >
+      <div class="brand drawer-brand">
+        <span class="brand-dot" />
+        <span>校园社团平台</span>
+      </div>
+      <el-menu
+        :default-active="activeMenu"
+        router
+        :collapse="false"
+        class="shell-menu"
+        @select="drawerVisible = false"
+      >
+        <el-menu-item v-for="m in menus" :key="m.path" :index="m.path">
+          <el-icon><component :is="m.icon" /></el-icon>
+          <template #title>{{ m.label }}</template>
+        </el-menu-item>
+      </el-menu>
+    </el-drawer>
   </el-container>
 </template>
 
@@ -127,12 +179,18 @@ function onCommand(cmd) {
 .shell-header { display: flex; align-items: center; justify-content: space-between; background: #fff; border-bottom: 1px solid var(--line); }
 .header-left { display: flex; align-items: center; gap: 12px; }
 .collapse-btn { font-size: 16px; }
+.menu-btn { display: none; font-size: 20px; line-height: 1; }
 .user-box { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .name { font-size: 13px; color: #646566; }
 .shell-main { padding: 20px; }
 .page-body { max-width: 1180px; margin: 0 auto; }
+.drawer-brand { border-bottom: 1px solid var(--line); }
+.shell-drawer :deep(.el-drawer__body) { padding: 0; }
 @media (max-width: 960px) {
   .shell-aside { display: none; }
+  .collapse-btn { display: none; }
+  .menu-btn { display: inline-flex; }
   .shell-main { padding: 12px; }
+  .header-left { gap: 8px; }
 }
 </style>

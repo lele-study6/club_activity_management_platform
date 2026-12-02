@@ -8,9 +8,9 @@
     <EmptyState v-if="!favorites.length" description="暂未收藏任何活动" />
 
     <div v-else class="fav-grid">
-      <el-card v-for="fav in favorites" :key="fav.favId" shadow="hover" class="fav-card">
+      <el-card v-for="fav in favorites" :key="fav.favId" shadow="hover" class="fav-card" @click="openFav(fav)">
         <div class="fav-head">
-          <div class="fav-emoji">{{ fav.emoji }}</div>
+          <div class="fav-emoji">{{ fav.emoji || '⭐' }}</div>
           <div class="fav-meta">
             <div class="fav-title">{{ fav.title }}</div>
             <div class="text-sub">🏫 {{ fav.clubName }}</div>
@@ -21,7 +21,7 @@
         <div class="fav-meta-line">📍 {{ fav.place }}</div>
         <div class="fav-foot">
           <span class="text-sub">收藏于 {{ fav.favoritedAt }}</span>
-          <el-button size="small" round plain type="primary" @click="removeFav(fav)">取消收藏</el-button>
+          <el-button size="small" round plain type="primary" @click.stop="removeFav(fav)">取消收藏</el-button>
         </div>
       </el-card>
     </div>
@@ -29,19 +29,23 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { useUserStore } from '@/stores/user'
 import EmptyState from '@/components/common/EmptyState.vue'
-import { MY_FAVORITES, isDemoAccount } from '@/mock/demoData'
+import { useFavoritesStore } from '@/stores/favorites'
 
-const userStore = useUserStore()
-// 新注册账号没有收藏，只有内置演示账号展示演示数据
-const favorites = ref(isDemoAccount(userStore.user?.username) ? [...MY_FAVORITES] : [])
+const router = useRouter()
+const favoritesStore = useFavoritesStore()
+const favorites = computed(() => favoritesStore.items)
 
 function removeFav(fav) {
-  favorites.value = favorites.value.filter((f) => f.favId !== fav.favId)
+  favoritesStore.remove(fav.activityId)
   ElMessage.success(`已取消收藏：${fav.title}`)
+}
+
+function openFav(fav) {
+  router.push(`/activity/${fav.activityId}`)
 }
 </script>
 
@@ -67,6 +71,7 @@ function removeFav(fav) {
   gap: 16px;
 }
 .fav-card {
+  cursor: pointer;
   transition: transform 0.25s ease, box-shadow 0.25s ease;
   &:hover {
     transform: translateY(-3px);

@@ -20,7 +20,7 @@ const LOGIN_PATH = { pc: '/login', mobile: '/m/login' }
 const FORCE_PC_KEY = 'cap:force-pc'
 
 /** 是否手机设备：UA 特征 + 视口宽度双判定，桌面端不会误判 */
-function isMobileDevice() {
+export function isMobileDevice() {
   if (typeof navigator === 'undefined') return false
   const ua = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
     navigator.userAgent
@@ -42,7 +42,7 @@ function forcePc() {
  * PC 路由 → 移动端路由映射：只在"入口级"页面自动切换，
  * 管理类页面（发布/审核/报名名单）保留 PC 端，因为移动端没有对应页面。
  */
-function toMobileRoute(path) {
+export function toMobileRoute(path) {
   if (path === '/' || path === '/login') return '/m/login'
   if (path === '/dashboard') return '/m/activities'
   if (path === '/activities' || path === '/student/activities') return '/m/activities'

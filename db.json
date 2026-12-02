@@ -13,10 +13,7 @@
       "email": "linxt@example.com",
       "bio": "热爱摄影与户外活动，期待在社团里认识更多朋友。",
       "studentNo": "",
-      "clubIds": [
-        1,
-        3
-      ]
+      "clubIds": []
     },
     {
       "id": 2,
@@ -31,7 +28,7 @@
       "email": "chenyz@example.com",
       "bio": "摄影社团负责人，负责社团活动发布与成员管理。",
       "studentNo": "",
-      "clubId": 1
+      "clubIds": []
     },
     {
       "id": 3,

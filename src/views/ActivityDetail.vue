@@ -30,7 +30,7 @@
 
             <el-descriptions :column="2" border class="desc-table">
               <el-descriptions-item label="活动时间">
-                {{ activity.date }} {{ activity.startTime }}-{{ activity.endTime }}
+                {{ timeText }}
               </el-descriptions-item>
               <el-descriptions-item label="活动地点">
                 {{ activity.place }}
@@ -57,7 +57,16 @@
         <el-col :xs="24" :md="8">
           <el-card shadow="never" class="block">
             <template #header>
-              <span class="card-title">报名</span>
+              <div class="card-head-row">
+                <span class="card-title">报名</span>
+                <el-button
+                  link
+                  :type="isFavorite ? 'warning' : 'primary'"
+                  @click="toggleFavorite"
+                >
+                  {{ isFavorite ? '★ 已收藏' : '☆ 收藏活动' }}
+                </el-button>
+              </div>
             </template>
 
             <el-progress
@@ -134,11 +143,19 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getActivity, enroll } from '@/api'
 import { useUserStore } from '@/stores/user'
+import { useFavoritesStore } from '@/stores/favorites'
 import { statusMeta, normalizeStatus } from '@/utils/constants'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const favorites = useFavoritesStore()
+const isFavorite = computed(() => favorites.isFavorite(activity.value?.id))
+
+function toggleFavorite() {
+  const added = favorites.toggle(activity.value)
+  ElMessage.success(added ? '已加入收藏' : '已取消收藏')
+}
 
 const loading = ref(true)
 const submitting = ref(false)
@@ -159,6 +176,14 @@ const percent = computed(() => {
   return capacity ? Math.min(100, Math.round((enrolledCount / capacity) * 100)) : 0
 })
 
+/** 演示活动 date 里可能已带时刻， endTime 为空时不要显示多余的短横线 */
+const timeText = computed(() => {
+  const a = activity.value
+  if (!a) return ''
+  if (!a.startTime) return a.date || ''
+  return `${a.date || ''} ${a.startTime}${a.endTime ? `-${a.endTime}` : ''}`
+})
+
 const canManage = computed(
   () =>
     userStore.isAdmin ||
@@ -168,6 +193,7 @@ const canManage = computed(
 const canEnroll = computed(() => {
   const a = activity.value
   if (!a) return false
+  if (a.demo) return false
   if (!userStore.isStudent) return false
   if (status.value !== 'enrolling') return false
   if (a.joined) return false
@@ -179,6 +205,7 @@ const enrollBtnText = computed(() => {
   const a = activity.value
   if (!a) return '立即报名'
   if (!userStore.isLogin) return '登录后报名'
+  if (a.demo) return '演示活动'
   if (a.joined) return '已报名'
   if (!userStore.isStudent) return '仅学生可报名'
   if (status.value === 'pending') return '待审核'
@@ -228,6 +255,12 @@ async function onEnroll() {
     router.push({ path: '/login', query: { redirect: route.fullPath } })
     return
   }
+  // 双保险：即使按钮状态因缓存/并发没有及时刷新，也不允许重复提交报名
+  if (activity.value.joined) {
+    ElMessage.warning('你已报名该活动，请勿重复报名')
+    await load()
+    return
+  }
   if (!canEnroll.value) return
   submitting.value = true
   try {
@@ -250,6 +283,7 @@ onMounted(load)
 .header-title { font-weight: 600; font-size: 16px; }
 .block { border-radius: 10px; margin-bottom: 16px; }
 .card-title { font-weight: 600; }
+.card-head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 
 .poster {
   height: 200px;

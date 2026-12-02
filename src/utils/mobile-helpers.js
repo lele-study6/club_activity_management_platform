@@ -27,6 +27,7 @@ export function homeOf(role) {
  */
 export function canEnroll(activity) {
   if (!activity) return { ok: false, reason: '活动信息加载中' }
+  if (activity.demo) return { ok: false, reason: '演示活动' }
   if (activity.enrolled) return { ok: false, reason: '已报名' }
   const status = normalizeStatus(activity.status)
   if (status === 'finished') return { ok: false, reason: '活动已结束' }

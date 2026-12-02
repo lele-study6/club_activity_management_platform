@@ -8,9 +8,11 @@ import StatusTag from '@/components/common/StatusTag.vue'
 import { listMyClubs, listMyEnrolls } from '@/api/activities'
 import { formatDateTime } from '@/utils/format'
 import { useUserStore } from '@/stores/user'
+import { useFavoritesStore } from '@/stores/favorites'
 
 const router = useRouter()
 const user = useUserStore()
+const favoritesStore = useFavoritesStore()
 
 const tab = ref('enrolls')
 const loading = ref(false)
@@ -90,6 +92,7 @@ onMounted(load)
       class="center__tabs"
     >
       <van-tab name="enrolls" title="我的报名" />
+      <van-tab name="favorites" title="我的收藏" />
       <van-tab name="clubs" title="我的社团" />
     </van-tabs>
 
@@ -116,6 +119,37 @@ onMounted(load)
             <p class="enroll__meta">
               {{ item.activity?.place }} · {{ formatDateTime(item.activity?.date) }}
             </p>
+          </article>
+        </template>
+
+        <template v-else-if="tab === 'favorites'">
+          <EmptyState
+            v-if="!favoritesStore.items.length"
+            description="还没有收藏任何活动"
+            action-text="去看看活动"
+            @action="goList"
+          />
+          <article
+            v-for="fav in favoritesStore.items"
+            :key="fav.favId"
+            class="enroll"
+            @click="goActivity({ id: fav.activityId })"
+          >
+            <div class="enroll__top">
+              <span class="fav-badge">⭐ 已收藏</span>
+              <span class="enroll__when">收藏于 {{ fav.favoritedAt }}</span>
+            </div>
+            <h3 class="enroll__title">{{ fav.title }}</h3>
+            <p class="enroll__meta">{{ fav.place }} · {{ fav.date }}</p>
+            <van-button
+              size="mini"
+              plain
+              type="danger"
+              class="fav-remove"
+              @click.stop="favoritesStore.remove(fav.activityId)"
+            >
+              取消收藏
+            </van-button>
           </article>
         </template>
 
@@ -240,6 +274,16 @@ onMounted(load)
 .enroll__meta {
   font-size: 12px;
   color: var(--ink-2);
+}
+.fav-badge {
+  font-size: 11px;
+  color: #b7791f;
+  background: #fff7e6;
+  border-radius: 20px;
+  padding: 2px 8px;
+}
+.fav-remove {
+  margin-top: 10px;
 }
 
 .club__name {
