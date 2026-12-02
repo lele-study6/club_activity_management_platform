@@ -14,27 +14,18 @@ const isDetailPage = computed(
   () => route.path.startsWith('/m/activity/') || route.path.startsWith('/activity/')
 )
 
-/** 学生保留“学生活动”入口；社团/管理员用“工作台”替代，保证任何角色都有底部导航 */
+/** 学生为“活动 / 我的”两栏；社团/管理员增加“工作台”，保证任何角色都有底部导航 */
 const tabs = computed(() => {
   const list = [
     { title: '活动', icon: 'apps-o', path: '/m/activities' },
     { title: '我的', icon: 'user-o', path: '/m/center' },
   ]
-  if (user.role === 'student') {
-    return [
-      list[0],
-      { title: '学生活动', icon: 'flag-o', path: '/m/student-activities' },
-      list[1],
-    ]
-  }
+  if (user.role === 'student') return list
   return [...list, { title: '工作台', icon: 'desktop-o', path: consolePath.value }]
 })
 
 const activeTab = computed(() => {
   const path = route.path
-  if (path.startsWith('/m/student-activities')) {
-    return tabs.value.findIndex((tab) => tab.path === '/m/student-activities')
-  }
   if (path.startsWith('/m/center')) {
     return tabs.value.findIndex((tab) => tab.path === '/m/center')
   }
@@ -99,8 +90,7 @@ function switchToPc() {
 
 /* Tabbar 是 fixed 定位，只有壳里真的渲染了 Tabbar 时才给内容留出底部空间；
    详情页隐藏 Tabbar、改用固定报名条，这里不留白，避免底部多出一截空白。 */
-.phone-shell--tabbar :deep(.page),
-.phone-shell--tabbar :deep(.student-activities) {
+.phone-shell--tabbar :deep(.page) {
   padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px));
 }
 

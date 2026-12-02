@@ -26,13 +26,6 @@ const routes = [
         component: () => import('@/views/Activities.vue'),
         meta: { title: '活动列表' },
       },
-      // 学生活动板块：新注册 / 内置学生账号均可查看社团活动
-      {
-        path: 'student/activities',
-        name: 'StudentActivities',
-        component: () => import('@/views/pc/StudentActivities.vue'),
-        meta: { title: '学生活动', roles: ['student'] },
-      },
       {
         path: 'activity/:id',
         name: 'ActivityDetail',

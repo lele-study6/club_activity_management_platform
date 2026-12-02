@@ -44,6 +44,20 @@
       "bio": "负责平台活动审核、社团与用户的全局管理。",
       "studentNo": "",
       "clubIds": []
+    },
+    {
+      "id": 1001,
+      "username": "1234567",
+      "name": "zz",
+      "role": "student",
+      "avatar": "🧑‍🎓",
+      "college": "机械工程学院",
+      "major": "学生",
+      "phone": "15615645612",
+      "email": "未填写",
+      "bio": "这名新成员还没写简介~",
+      "studentNo": "",
+      "clubIds": []
     }
   ],
   "clubs": [
@@ -191,10 +205,16 @@
       "activityId": 3,
       "userId": 1,
       "time": "2024-04-20 15:12"
+    },
+    {
+      "id": 2000,
+      "activityId": 1,
+      "userId": 1001,
+      "time": "2026-12-02 12:10"
     }
   ],
   "seq": {
     "activity": 100,
-    "enroll": 2000
+    "enroll": 2001
   }
 }

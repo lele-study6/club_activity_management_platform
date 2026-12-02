@@ -45,7 +45,7 @@ function forcePc() {
 export function toMobileRoute(path) {
   if (path === '/' || path === '/login') return '/m/login'
   if (path === '/dashboard') return '/m/activities'
-  if (path === '/activities' || path === '/student/activities') return '/m/activities'
+  if (path === '/activities') return '/m/activities'
   if (path.startsWith('/activity/')) return path.replace('/activity/', '/m/activity/')
   if (path.startsWith('/center')) return '/m/center'
   return null

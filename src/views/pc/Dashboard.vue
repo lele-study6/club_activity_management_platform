@@ -251,7 +251,6 @@ const stats = computed(() => {
 
 const QUICK_ACTIONS = [
   { key: 'activities', label: '活动列表', icon: '📚', roles: ['student'], path: '/activities' },
-  { key: 'student', label: '学生活动', icon: '🎪', roles: ['student'], path: '/student/activities' },
   { key: 'enrolls', label: '我的报名', icon: '📋', roles: ['student'], path: '/center/enrolls' },
   { key: 'clubs', label: '我的社团', icon: '🏠', roles: ['student'], path: '/center/clubs' },
   { key: 'publish', label: '发布活动', icon: '➕', roles: ['club'], path: '/publish' },
@@ -278,13 +277,15 @@ function onStatClick(item) {
   else ElMessage.info(`「${item.label}」模块由小组成员开发中`)
 }
 function onEnroll(act) {
-  ElMessage.success(`已提交报名：${act.title}`)
+  // 推荐位是内置演示数据，不能真的写入报名库；引导到活动列表对真实活动报名
+  ElMessage.info('演示活动仅用于展示，请在活动列表中报名真实活动')
+  router.push('/activities')
 }
 function goCenter() {
   router.push('/center/profile')
 }
 function goActivities() {
-  router.push(userStore.isStudent ? '/student/activities' : '/activities')
+  router.push('/activities')
 }
 function soon() {
   ElMessage.info('该模块由小组成员开发中')
